@@ -7,12 +7,13 @@ the steps below once, on your laptop. It takes about 15 minutes.
 supabase/
 ├── README.md          ← this guide
 ├── all_in_one.sql     ← every migration joined into one file (for copy and paste)
-└── migrations/        ← the same SQL split into 5 ordered files
+└── migrations/        ← the same SQL split into 6 ordered files
     ├── 20261130000001_tables.sql
     ├── 20261130000002_functions_and_triggers.sql
     ├── 20261130000003_security_policies.sql
     ├── 20261130000004_storage_and_realtime.sql
-    └── 20261130000005_seed_categories.sql
+    ├── 20261130000005_seed_categories.sql
+    └── 20261130000006_search_sorting.sql
 ```
 
 ## Step 1: Create the Supabase project
@@ -169,7 +170,7 @@ Rules the database enforces by itself, whatever the app does:
 
 | Function | Purpose |
 |---|---|
-| `search_products(p_query, p_category, p_min_price, p_max_price, p_state, p_condition, p_limit, p_offset)` | Search and filter products. |
+| `search_products(p_query, p_category, p_min_price, p_max_price, p_state, p_condition, p_sort, p_limit, p_offset)` | Search, filter and sort products. |
 | `start_conversation(p_store_id, p_product_id)` | Open (or reopen) the chat with a store. |
 | `mark_conversation_read(p_conversation_id)` | Clear the unread badge. |
 | `place_order(p_store_id, p_items, p_delivery_address, p_delivery_state, p_delivery_city, p_phone, p_payment_method, p_note)` | Create an order. `p_items` looks like `[{"product_id": "...", "quantity": 2}]`. |

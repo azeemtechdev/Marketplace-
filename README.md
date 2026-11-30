@@ -30,17 +30,18 @@ Built with Next.js and Supabase.
 - Open a store and get a shareable link, with a "Share on WhatsApp" button
 - Sellers add, edit, hide and delete products with up to 8 photos (photos are
   shrunk on the phone before upload to save data)
+- Search for products and stores, with filters for market section, state,
+  condition and price, and sorting by price or newest
 - Product page at `/p/<id>` with photo gallery, price, stock and seller details
 
 ## Coming next
 
-1. Search and filters
-2. Chat between buyer and seller
-3. Orders, reviews and reports
-4. Admin pages
-5. In-app payments (escrow) and delivery
+1. Chat between buyer and seller
+2. Orders, reviews and reports
+3. Admin pages
+4. In-app payments (escrow) and delivery
 
-The database for steps 1 to 4 is already in place in `supabase/`.
+The database for steps 1 to 3 is already in place in `supabase/`.
 
 ## Where things are
 

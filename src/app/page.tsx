@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SearchBox } from "@/components/SearchBox";
 import { APP_NAME, isSupabaseConfigured } from "@/lib/config";
 import { createClient } from "@/lib/supabase/server";
 
@@ -23,6 +24,8 @@ export default async function HomePage() {
           Open your own store
         </Link>
       </section>
+
+      <SearchBox />
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">Market sections</h2>

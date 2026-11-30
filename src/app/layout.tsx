@@ -27,6 +27,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               {APP_NAME}
             </Link>
             <div className="flex items-center gap-2 text-sm">
+              <Link
+                href="/search"
+                className="px-2 py-2 font-medium text-slate-600 hover:text-slate-900"
+              >
+                Search
+              </Link>
               <Link href="/sell" className="btn-outline !py-2">
                 {user ? "My store" : "Sell"}
               </Link>

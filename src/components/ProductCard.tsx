@@ -8,6 +8,11 @@ export type ProductSummary = {
   condition: "new" | "used";
   stock: number;
   images: string[];
+  // only set in search results, where products come from many stores
+  store_name?: string;
+  store_verified?: boolean;
+  store_state?: string | null;
+  store_city?: string | null;
 };
 
 export function ProductCard({ product }: { product: ProductSummary }) {
@@ -31,6 +36,14 @@ export function ProductCard({ product }: { product: ProductSummary }) {
           {product.condition === "used" ? "Used" : "New"}
           {product.stock === 0 && " · Out of stock"}
         </p>
+        {product.store_name && (
+          <p className="mt-1 truncate text-xs text-slate-500">
+            {product.store_name}
+            {product.store_verified && <span className="text-emerald-700"> ✓</span>}
+            {(product.store_city || product.store_state) &&
+              ` · ${product.store_city || product.store_state}`}
+          </p>
+        )}
       </div>
     </Link>
   );
