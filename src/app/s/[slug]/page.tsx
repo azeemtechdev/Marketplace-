@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { APP_NAME, formatNaira } from "@/lib/config";
+import { ProductCard, type ProductSummary } from "@/components/ProductCard";
+import { APP_NAME } from "@/lib/config";
 import { createClient, getUser } from "@/lib/supabase/server";
 
 // The public page behind every store's shareable link: /s/<slug>
@@ -105,27 +106,9 @@ export default async function StorePage({ params }: PageProps<"/s/[slug]">) {
         <h2 className="mb-3 text-lg font-semibold">Products</h2>
         {products && products.length > 0 ? (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-            {products.map((product) => (
-              <li key={product.id} className="card overflow-hidden">
-                <div className="aspect-square bg-slate-100">
-                  {product.images?.[0] && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={product.images[0]}
-                      alt={product.name}
-                      className="h-full w-full object-cover"
-                      loading="lazy"
-                    />
-                  )}
-                </div>
-                <div className="p-3">
-                  <p className="line-clamp-2 text-sm font-medium">{product.name}</p>
-                  <p className="mt-1 font-bold text-brand">{formatNaira(product.price)}</p>
-                  <p className="text-xs text-slate-500">
-                    {product.condition === "used" ? "Used" : "New"}
-                    {product.stock === 0 && " · Out of stock"}
-                  </p>
-                </div>
+            {(products as ProductSummary[]).map((product) => (
+              <li key={product.id}>
+                <ProductCard product={product} />
               </li>
             ))}
           </ul>

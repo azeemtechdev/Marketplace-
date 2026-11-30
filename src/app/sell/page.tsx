@@ -2,31 +2,44 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Notice } from "@/components/Notice";
-import { NIGERIAN_STATES, SITE_URL, storeLink } from "@/lib/config";
+import { formatNaira, NIGERIAN_STATES, SITE_URL, storeLink } from "@/lib/config";
 import { createClient } from "@/lib/supabase/server";
 import { openStore } from "../actions";
 
 export const metadata: Metadata = { title: "My store" };
 
 export default async function SellPage({ searchParams }: PageProps<"/sell">) {
-  const { error, opened } = (await searchParams) as Record<string, string>;
+  const { error, opened, saved } = (await searchParams) as Record<string, string>;
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/login?next=/sell");
 
   const { data: store } = await supabase
     .from("stores")
-    .select("name, slug, is_verified, status")
+    .select("id, name, slug, is_verified, status")
     .eq("owner_id", auth.user.id)
     .maybeSingle();
 
   if (store) {
-    const { data: referrals } = await supabase.rpc("my_referral_count");
+    const [{ data: referrals }, { data: products }] = await Promise.all([
+      supabase.rpc("my_referral_count"),
+      supabase
+        .from("products")
+        .select("id, name, price, stock, images, is_active")
+        .eq("store_id", store.id)
+        .order("created_at", { ascending: false }),
+    ]);
+    const savedMessage = {
+      added: "Product added.",
+      updated: "Product saved.",
+      deleted: "Product deleted.",
+    }[saved as string];
     const link = storeLink(store.slug);
     const shareText = encodeURIComponent(`Visit my store, ${store.name}: ${link}`);
     return (
       <div className="mx-auto max-w-xl space-y-4">
         {opened && <Notice message="Your store is open. Share your link to bring in customers." />}
+        {savedMessage && <Notice message={savedMessage} />}
         {store.status === "suspended" && (
           <Notice error="Your store is suspended and hidden from buyers. Contact support." />
         )}
@@ -56,9 +69,58 @@ export default async function SellPage({ searchParams }: PageProps<"/sell">) {
             <strong>{referrals ?? 0}</strong>
           </p>
         </section>
-        <p className="card p-5 text-sm text-slate-600">
-          Adding products, chat and orders are coming in the next updates.
-        </p>
+        <section className="card p-5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">
+              My products{products?.length ? ` (${products.length})` : ""}
+            </h2>
+            {store.status === "active" && (
+              <Link href="/sell/products/new" className="btn !py-2">
+                Add product
+              </Link>
+            )}
+          </div>
+          {products && products.length > 0 ? (
+            <ul className="mt-3 divide-y divide-slate-100">
+              {products.map((product) => (
+                <li key={product.id}>
+                  <Link
+                    href={`/sell/products/${product.id}`}
+                    className="flex items-center gap-3 py-3 hover:bg-slate-50"
+                  >
+                    <span className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-slate-100">
+                      {product.images?.[0] && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={product.images[0]}
+                          alt=""
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{product.name}</span>
+                      <span className="block text-sm font-bold text-brand">
+                        {formatNaira(product.price)}
+                      </span>
+                      <span className="block text-xs text-slate-500">
+                        {product.stock > 0 ? `${product.stock} in stock` : "Out of stock"}
+                        {!product.is_active && " · Hidden"}
+                      </span>
+                    </span>
+                    <span className="text-sm font-medium text-brand">Edit</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-slate-600">
+              You have not added any products yet. Add your first one so buyers
+              have something to see when they open your link.
+            </p>
+          )}
+        </section>
       </div>
     );
   }
