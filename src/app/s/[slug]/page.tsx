@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ChatButton } from "@/components/ChatButton";
 import { ProductCard, type ProductSummary } from "@/components/ProductCard";
 import { APP_NAME } from "@/lib/config";
 import { createClient, getUser } from "@/lib/supabase/server";
@@ -91,9 +92,7 @@ export default async function StorePage({ params }: PageProps<"/s/[slug]">) {
               Manage my store
             </Link>
           ) : user ? (
-            <p className="text-sm text-slate-500">
-              Chat with this seller is coming in the next update.
-            </p>
+            <ChatButton storeId={store.id} back={here} />
           ) : (
             <Link href={registerHref} className="btn">
               Register to chat and buy

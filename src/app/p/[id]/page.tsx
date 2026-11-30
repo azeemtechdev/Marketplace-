@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ChatButton } from "@/components/ChatButton";
 import { APP_NAME, formatNaira } from "@/lib/config";
 import { createClient, getUser } from "@/lib/supabase/server";
 
@@ -12,7 +13,7 @@ async function getProduct(id: string) {
   const { data } = await supabase
     .from("products")
     .select(
-      "id, name, description, price, condition, stock, images, is_active, stores(owner_id, name, slug, is_verified, state, city, rating_avg, rating_count)",
+      "id, name, description, price, condition, stock, images, is_active, stores(id, owner_id, name, slug, is_verified, state, city, rating_avg, rating_count)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -106,9 +107,12 @@ export default async function ProductPage({ params }: PageProps<"/p/[id]">) {
                 Edit product
               </Link>
             ) : user ? (
-              <p className="text-sm text-slate-500">
-                Chat and ordering are coming in the next update.
-              </p>
+              <ChatButton
+                storeId={store.id}
+                productId={product.id}
+                back={`/p/${product.id}`}
+                label="Chat with seller about this"
+              />
             ) : (
               <Link href={registerHref} className="btn">
                 Register to chat and buy

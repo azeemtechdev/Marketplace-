@@ -32,16 +32,18 @@ Built with Next.js and Supabase.
   shrunk on the phone before upload to save data)
 - Search for products and stores, with filters for market section, state,
   condition and price, and sorting by price or newest
+- Chat between buyer and seller: live messages, photos, product cards,
+  unread badges, and a Chats inbox for both sides
 - Product page at `/p/<id>` with photo gallery, price, stock and seller details
 
 ## Coming next
 
-1. Chat between buyer and seller
-2. Orders, reviews and reports
-3. Admin pages
-4. In-app payments (escrow) and delivery
+1. Orders, reviews and reports
+2. Admin pages
+3. In-app payments (escrow) and delivery
+4. Phone notifications for new messages
 
-The database for steps 1 to 3 is already in place in `supabase/`.
+The database for steps 1 and 2 is already in place in `supabase/`.
 
 ## Where things are
 
