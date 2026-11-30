@@ -35,7 +35,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <header className="border-b border-slate-200 bg-white">
-          <nav className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+          <nav className="mx-auto flex max-w-5xl items-center justify-between gap-1 px-3 py-3 sm:gap-3 sm:px-4">
             <Link href="/" className="text-base font-bold text-brand sm:text-lg">
               {APP_NAME}
             </Link>
