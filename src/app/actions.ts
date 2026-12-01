@@ -143,7 +143,10 @@ export async function updateProfile(form: FormData) {
 
   const [profile, contact] = await Promise.all([
     supabase.from("profiles").update({ full_name: fullName }).eq("id", auth.user.id),
-    supabase.from("profile_private").update({ phone: phone || null }).eq("id", auth.user.id),
+    supabase
+      .from("profile_private")
+      .update({ phone: phone || null, email_notifications: form.get("email_notifications") === "on" })
+      .eq("id", auth.user.id),
   ]);
   if (profile.error || contact.error) back({ error: "We could not save your details. Please try again." });
   revalidatePath("/", "layout");

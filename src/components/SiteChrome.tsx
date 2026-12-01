@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Home, MessageCircle, Package, Search, Store, User, type LucideIcon } from "lucide-react";
 
 /** Pages where the person is focused on one task: no search bar, no tab bar. */
-const FOCUS = [/^\/p\//, /^\/checkout/, /^\/messages\/./, /^\/login/, /^\/register/, /^\/forgot-password/, /^\/account\/password/, /^\/sell\/products/, /^\/report/];
+const FOCUS = [/^\/p\//, /^\/checkout/, /^\/messages\/./, /^\/login/, /^\/register/, /^\/forgot-password/, /^\/account\/password/, /^\/sell\/(products|edit)/, /^\/report/];
 const isFocus = (pathname: string) => FOCUS.some((pattern) => pattern.test(pathname));
 
 function Badge({ count }: { count: number }) {

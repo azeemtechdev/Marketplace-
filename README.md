@@ -41,7 +41,11 @@ Built with Next.js and Supabase.
 - Reports: buyers can report a store, a product or a chat message
 - Admin pages at `/admin`: overview counts, reports, verify or suspend
   stores, all orders, and market sections
-- Account page to edit your name and phone, change password and log out
+- Sellers can edit their store and upload a logo and banner
+- Email notifications for new orders, order updates and new messages
+  (needs the short set-up in `supabase/README.md`, Step 7)
+- Account page to edit your name and phone, switch emails off, change
+  password and log out
 - Forgot-password flow by email
 - Tab bar at the bottom on phones (Home, Chats, Orders, My store, Account)
   with badges for unread chats and new orders
@@ -49,9 +53,11 @@ Built with Next.js and Supabase.
 
 ## Coming next
 
-1. Shopping cart, so one order can hold several products from a store
-2. Phone notifications for new messages and orders
-3. In-app payments (escrow) and delivery
+1. Name, logo and domain (the name "Marketplace" is a placeholder)
+2. Terms, privacy policy and a support contact
+3. Install on a phone like an app, and phone notifications
+4. Shopping cart, so one order can hold several products from a store
+5. In-app payments (escrow) and delivery
 
 ## Security and speed
 

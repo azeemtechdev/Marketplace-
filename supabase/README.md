@@ -7,7 +7,7 @@ the steps below once, on your laptop. It takes about 15 minutes.
 supabase/
 ├── README.md          ← this guide
 ├── all_in_one.sql     ← every migration joined into one file (for copy and paste)
-└── migrations/        ← the same SQL split into 8 ordered files
+└── migrations/        ← the same SQL split into 9 ordered files
     ├── 20261130000001_tables.sql
     ├── 20261130000002_functions_and_triggers.sql
     ├── 20261130000003_security_policies.sql
@@ -15,7 +15,8 @@ supabase/
     ├── 20261130000005_seed_categories.sql
     ├── 20261130000006_search_sorting.sql
     ├── 20261201000007_hardening_and_speed.sql
-    └── 20261201000008_smaller_photo_limit.sql
+    ├── 20261201000008_smaller_photo_limit.sql
+    └── 20261201000009_email_notifications.sql
 ```
 
 ## Step 1: Create the Supabase project
@@ -65,9 +66,9 @@ asks for the database password from Step 1.
 
 In the dashboard:
 
-- **Table Editor** shows 11 tables: `profiles`, `profile_private`,
+- **Table Editor** shows 12 tables: `profiles`, `profile_private`,
   `categories`, `stores`, `products`, `conversations`, `messages`, `orders`,
-  `order_items`, `reviews`, `reports`.
+  `order_items`, `reviews`, `reports`, `notification_log`.
 - The `categories` table has 16 rows (Gadgets & Phones, Electronics,
   Furniture, ...).
 - **Storage** shows 4 buckets: `avatars`, `store-assets`, `product-images`,
@@ -145,6 +146,60 @@ Admins can verify and suspend stores, manage market sections, handle
 reports, and see or cancel any order. To make someone else an admin, run
 the same SQL with their email.
 
+## Step 7: Email notifications (recommended before you invite sellers)
+
+Without this, a seller only finds out about a new order or message when
+they open the app. With it, the database emails:
+
+- the **seller** when an order is placed, when the buyer cancels or
+  confirms receipt, and when a buyer messages them;
+- the **buyer** when their order is confirmed, sent out, delivered or
+  cancelled, and when the seller replies.
+
+Chat emails are sent once per burst (when a chat goes from "all read" to
+"one unread") and never contain the message text. Anyone can switch the
+emails off on their Account page.
+
+Emails go out through [Resend](https://resend.com). Its free plan is
+enough to start. You can use the same Resend account for Supabase's own
+sign-up emails (Step 4, SMTP settings).
+
+1. **Resend:** create an account, add your domain under **Domains** and
+   follow its instructions until the domain shows as verified. Then create
+   an API key under **API Keys** (it starts with `re_`).
+2. **Supabase → Database → Extensions:** check that `pg_net` is switched
+   on. The migration tries to switch it on for you.
+3. **Supabase → SQL Editor:** run this with your own values:
+
+   ```sql
+   select vault.create_secret('re_your_api_key',                      'resend_api_key');
+   select vault.create_secret('Marketplace <hello@yourdomain.com>',   'email_from');
+   select vault.create_secret('https://yourapp.com',                  'site_url');
+   select vault.create_secret('Marketplace',                          'app_name');  -- optional
+   ```
+
+   `email_from` must use the domain you verified in Resend. `site_url` is
+   where the buttons in the emails lead.
+4. **In the app:** open **Admin → Emails** and tap **Send me a test
+   email**. The page lists every notification and whether it was sent.
+
+If the test does not arrive:
+
+| The Emails page says | Meaning |
+|---|---|
+| Email not set up | A secret from step 3 is missing (the reason names it), or `pg_net` is off. |
+| Failed | The database could not make the request. The reason is shown. |
+| Sent, but nothing arrives | The request left the database but Resend refused it, usually a wrong API key or an unverified domain. Check **Logs** in Resend. You can also run `select id, status_code, content from net._http_response order by id desc limit 5;` in the SQL Editor. |
+
+To change a value later, delete the old secret under **Project Settings →
+Vault** and create it again.
+
+**Honest note:** the rules for who gets emailed, and the guarantee that a
+problem with email never blocks an order or message, were tested. The
+actual sending through `pg_net`, Vault and Resend could not be tested
+where this was built, so treat step 4 as the real test and report what
+the Emails page shows if it fails.
+
 ---
 
 ## How the database is organised
@@ -160,6 +215,7 @@ the same SQL with their email.
 | `orders`, `order_items` | Orders and the products in them. |
 | `reviews` | One rating per delivered order; store rating updates automatically. |
 | `reports` | Complaints about a store, product or chat message, for admin review. |
+| `notification_log` | Every email notification and whether it was sent. Admins only. |
 
 Rules the database enforces by itself, whatever the app does:
 

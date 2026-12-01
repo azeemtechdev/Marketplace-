@@ -9,6 +9,7 @@ const TABS = [
   ["/admin/stores", "Stores"],
   ["/admin/orders", "Orders"],
   ["/admin/categories", "Sections"],
+  ["/admin/emails", "Emails"],
 ];
 
 export function AdminTabs() {

@@ -12,6 +12,8 @@ type Target = {
 export const PHOTO_LARGE: Target = { maxSide: 1440, maxBytes: 250 * 1024 }; // product page
 export const PHOTO_SMALL: Target = { maxSide: 480, maxBytes: 40 * 1024 }; // lists and cards
 export const PHOTO_CHAT: Target = { maxSide: 1280, maxBytes: 200 * 1024 };
+export const PHOTO_LOGO: Target = { maxSide: 512, maxBytes: 60 * 1024 };
+export const PHOTO_BANNER: Target = { maxSide: 1600, maxBytes: 180 * 1024 };
 
 const QUALITIES = [0.82, 0.74, 0.66, 0.58, 0.5];
 

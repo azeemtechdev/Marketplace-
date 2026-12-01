@@ -17,7 +17,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
 
   const [{ data: profile }, { data: contact }, { data: store }, { data: isAdmin }] = await Promise.all([
     supabase.from("profiles").select("full_name, avatar_url").eq("id", auth.user.id).maybeSingle(),
-    supabase.from("profile_private").select("phone").eq("id", auth.user.id).maybeSingle(),
+    supabase.from("profile_private").select("phone, email_notifications").eq("id", auth.user.id).maybeSingle(),
     supabase.from("stores").select("name").eq("owner_id", auth.user.id).maybeSingle(),
     supabase.rpc("is_admin"),
   ]);
@@ -88,6 +88,20 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
               placeholder="0801 234 5678"
             />
             <span className="hint">Only shared with a seller when you place an order.</span>
+          </label>
+          <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3.5 text-sm">
+            <input
+              type="checkbox"
+              name="email_notifications"
+              defaultChecked={contact?.email_notifications ?? true}
+              className="mt-0.5 h-5 w-5 shrink-0 rounded accent-[var(--color-brand-600)]"
+            />
+            <span>
+              <span className="block font-semibold text-slate-900">Email me about orders and messages</span>
+              <span className="block text-[13px] text-slate-500">
+                New orders, order updates, and when someone messages you while you are away.
+              </span>
+            </span>
           </label>
           <button className="btn">Save details</button>
         </form>

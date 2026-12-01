@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronRight, Eye, ImageOff, Package, Plus, ShoppingBag, Star, Users } from "lucide-react";
+import {
+  ChevronRight, Eye, ImageOff, ImagePlus, Package, Pencil, Plus, ShoppingBag, Star, Users,
+} from "lucide-react";
 import { Notice } from "@/components/Notice";
 import { ShareButton } from "@/components/ShareButton";
 import { Avatar } from "@/components/ui/Avatar";
@@ -46,6 +48,7 @@ export default async function SellPage({ searchParams }: PageProps<"/sell">) {
       added: "Product added.",
       updated: "Product saved.",
       deleted: "Product deleted.",
+      store: "Your store has been updated.",
     }[saved as string];
     const link = storeLink(store.slug);
     const shareText = encodeURIComponent(`Visit my store, ${store.name}: ${link}`);
@@ -81,7 +84,24 @@ export default async function SellPage({ searchParams }: PageProps<"/sell">) {
               See what buyers see
             </Link>
           </div>
+          <Link href="/sell/edit" className="btn-outline shrink-0">
+            <Pencil className="h-4 w-4" aria-hidden />
+            Edit
+          </Link>
         </section>
+
+        {!store.logo_url && (
+          <Link
+            href="/sell/edit"
+            className="flex items-center gap-3 rounded-2xl bg-gold-100 px-4 py-3 text-sm text-amber-900 transition hover:bg-gold-300/60"
+          >
+            <ImagePlus className="h-5 w-5 shrink-0" aria-hidden />
+            <span>
+              <strong>Add your logo.</strong> Stores with a logo look more trustworthy to buyers.
+            </span>
+            <ChevronRight className="ml-auto h-4 w-4 shrink-0" aria-hidden />
+          </Link>
+        )}
 
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {stats.map(([icon, label, value, href]) => {

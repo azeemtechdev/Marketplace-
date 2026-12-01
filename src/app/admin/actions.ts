@@ -96,3 +96,18 @@ export async function saveCategory(form: FormData) {
   }
   done(form, "/admin/categories", { message: id ? `${name} saved.` : `${name} added.` });
 }
+
+const TEST_RESULTS: Record<string, string> = {
+  sent: "Test email handed to the email service. It should reach your inbox within a minute.",
+  not_set_up: "Email is not set up yet. Follow the \"Email notifications\" steps in supabase/README.md.",
+  no_email: "Your account has no confirmed email address.",
+  limit: "Too many emails were sent to you in the last hour. Try again later.",
+  error: "The database could not send the email. The reason is in the list below.",
+};
+
+export async function sendTestEmail(form: FormData) {
+  const { supabase } = await requireAdmin("/admin/emails");
+  const { data: status, error } = await supabase.rpc("send_test_email");
+  const result = error ? "error" : String(status);
+  done(form, "/admin/emails", result === "sent" ? { message: TEST_RESULTS.sent } : { error: TEST_RESULTS[result] ?? TEST_RESULTS.error });
+}
