@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronRight, KeyRound, LogOut, MessageCircle, Package, ShieldCheck, Store } from "lucide-react";
+import { InstallCard } from "@/components/InstallApp";
 import { Notice } from "@/components/Notice";
 import { Avatar } from "@/components/ui/Avatar";
 import { createClient, getUser } from "@/lib/supabase/server";
@@ -62,6 +63,8 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
         ))}
       </nav>
 
+      <InstallCard />
+
       <section className="card space-y-4 p-5">
         <h2 className="font-bold">Your details</h2>
         <Notice error={error} message={message} />
@@ -111,6 +114,19 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
         <KeyRound className="h-4 w-4" aria-hidden />
         Change password
       </Link>
+
+      <nav aria-label="Help and legal" className="card divide-y divide-slate-100 overflow-hidden text-sm">
+        {[
+          ["/help", "Help and safety"],
+          ["/terms", "Terms of use"],
+          ["/privacy", "Privacy policy"],
+        ].map(([href, label]) => (
+          <Link key={href} href={href} className="flex items-center justify-between px-4 py-3.5 font-medium transition hover:bg-slate-50">
+            {label}
+            <ChevronRight className="h-4 w-4 text-slate-300" aria-hidden />
+          </Link>
+        ))}
+      </nav>
 
       <form action={signOut}>
         <button className="btn-outline w-full text-red-700">

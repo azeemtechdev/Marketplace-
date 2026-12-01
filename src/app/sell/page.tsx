@@ -69,7 +69,14 @@ export default async function SellPage({ searchParams }: PageProps<"/sell">) {
         {opened && <Notice message="Your store is open. Share your link to bring in customers." />}
         {savedMessage && <Notice message={savedMessage} />}
         {store.status === "suspended" && (
-          <Notice error="Your store is suspended and hidden from buyers. Contact support." />
+          <>
+            <Notice error="Your store is suspended and hidden from buyers." />
+            <p className="-mt-2 text-sm">
+              <Link href="/help" className="link">
+                Contact us to sort it out
+              </Link>
+            </p>
+          </>
         )}
 
         <section className="flex items-center gap-4">

@@ -5,6 +5,13 @@ export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
 ).replace(/\/$/, "");
 
+// Who runs the market and how to reach them. Shown on the Help, Terms and
+// Privacy pages. Set these in .env.local (see .env.example).
+export const COMPANY_NAME = process.env.NEXT_PUBLIC_COMPANY_NAME || APP_NAME;
+export const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "";
+export const SUPPORT_WHATSAPP = (process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/[^0-9]/g, "");
+export const LEGAL_UPDATED = "1 December 2026";
+
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 export const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 

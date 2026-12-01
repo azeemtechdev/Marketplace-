@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
+import { InstallBridge } from "@/components/InstallApp";
 import { Logo } from "@/components/Logo";
 import { Nav, NavWithBadges } from "@/components/NavWithBadges";
 import { HeaderSearch } from "@/components/SiteChrome";
@@ -13,6 +14,8 @@ const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  applicationName: APP_NAME,
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
   title: { default: APP_NAME, template: `%s | ${APP_NAME}` },
   description:
     "An online market where every seller has a store. Find a store, chat with the seller and buy without leaving the app.",
@@ -79,6 +82,15 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/sell" className="hover:text-slate-900">
                 Sell
               </Link>
+              <Link href="/help" className="hover:text-slate-900">
+                Help
+              </Link>
+              <Link href="/terms" className="hover:text-slate-900">
+                Terms
+              </Link>
+              <Link href="/privacy" className="hover:text-slate-900">
+                Privacy
+              </Link>
               <Link href={probablySignedIn ? "/account" : "/login"} className="hover:text-slate-900">
                 {probablySignedIn ? "Account" : "Log in"}
               </Link>
@@ -87,6 +99,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </footer>
 
         {nav("bottom")}
+        <InstallBridge />
       </body>
     </html>
   );

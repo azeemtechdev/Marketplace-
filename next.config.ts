@@ -22,7 +22,17 @@ const nextConfig: NextConfig = {
     staleTimes: { dynamic: 30 },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // always fetch the newest worker, never a stored copy
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
+    ];
   },
   turbopack: {
     rules: {

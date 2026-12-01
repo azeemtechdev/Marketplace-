@@ -26,6 +26,8 @@ function contentSecurityPolicy(nonce: string) {
     `img-src 'self' blob: data: ${supabase}`,
     "font-src 'self'",
     `connect-src 'self' ${supabase} ${supabaseLive}`,
+    "worker-src 'self'", // the small offline-page worker
+    "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

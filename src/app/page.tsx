@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Banknote, MessageCircle, ShieldCheck, Store } from "lucide-react";
+import { InstallBanner } from "@/components/InstallApp";
 import { ProductCard, type ProductSummary } from "@/components/ProductCard";
 import { StoreCard, type StoreSummary } from "@/components/StoreCard";
 import { CategoryIcon } from "@/components/ui/CategoryIcon";
@@ -21,6 +22,9 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-10 md:space-y-14">
+      <div className="-mb-6 empty:hidden md:hidden">
+        <InstallBanner />
+      </div>
       {/* ---------- welcome ---------- */}
       <section className="relative overflow-hidden rounded-3xl bg-brand-900 text-white">
         <div className="pattern-dots absolute inset-0" aria-hidden />

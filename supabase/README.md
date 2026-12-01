@@ -7,7 +7,7 @@ the steps below once, on your laptop. It takes about 15 minutes.
 supabase/
 ├── README.md          ← this guide
 ├── all_in_one.sql     ← every migration joined into one file (for copy and paste)
-└── migrations/        ← the same SQL split into 9 ordered files
+└── migrations/        ← the same SQL split into 10 ordered files
     ├── 20261130000001_tables.sql
     ├── 20261130000002_functions_and_triggers.sql
     ├── 20261130000003_security_policies.sql
@@ -16,7 +16,8 @@ supabase/
     ├── 20261130000006_search_sorting.sql
     ├── 20261201000007_hardening_and_speed.sql
     ├── 20261201000008_smaller_photo_limit.sql
-    └── 20261201000009_email_notifications.sql
+    ├── 20261201000009_email_notifications.sql
+    └── 20261201000010_account_deletion.sql
 ```
 
 ## Step 1: Create the Supabase project
@@ -112,6 +113,10 @@ Notes for later:
    NEXT_PUBLIC_SUPABASE_ANON_KEY=your anon / publishable key
    NEXT_PUBLIC_SITE_URL=http://localhost:3000
    ```
+
+   The file also has three lines for your business name, support email
+   and support WhatsApp number. They appear on the Help, Terms and Privacy
+   pages. You can leave them for now, but fill them in before launch.
 
 4. Start the app:
 
@@ -326,8 +331,30 @@ live in dashboards, so only you can do them.
 **Where the app is hosted (for example Vercel)**
 
 - [ ] `NEXT_PUBLIC_SITE_URL` is your real `https://` address.
+- [ ] `NEXT_PUBLIC_COMPANY_NAME`, `NEXT_PUBLIC_SUPPORT_EMAIL` and (optional)
+      `NEXT_PUBLIC_SUPPORT_WHATSAPP` are set, so the Help, Terms and
+      Privacy pages show who runs the market and how to reach you.
+- [ ] A lawyer has read the Terms and Privacy pages (`src/app/terms`,
+      `src/app/privacy`). They were written to match how the app really
+      works, but they are a starting draft, not legal advice.
 - [ ] Choose a hosting region close to your Supabase region; every page
       talks to the database, so distance is felt on every tap.
+
+**Deleting an account on request**
+
+People have a legal right to have their account deleted. When someone asks
+(from the email address on the account):
+
+1. **Storage:** open each of `product-images`, `store-assets` and `avatars`
+   and delete the folder named with that user's id, if there is one. (Find
+   the id under **Authentication → Users**.)
+2. **Authentication → Users:** find the user, then **Delete user**.
+
+The database then removes their profile, store, products, chats and
+reviews by itself. Orders they were part of stay as a record for the other
+person, but no longer point at the deleted person; a deleted buyer's
+address, phone number and note are wiped from them, and their orders that
+were still waiting for a seller are cancelled.
 
 **Day to day**
 

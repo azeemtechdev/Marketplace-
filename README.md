@@ -46,6 +46,10 @@ Built with Next.js and Supabase.
   (needs the short set-up in `supabase/README.md`, Step 7)
 - Account page to edit your name and phone, switch emails off, change
   password and log out
+- Installs on a phone's home screen like an app (no app store), with an
+  "Install" prompt on Android and instructions on iPhone, and a friendly
+  page when the phone is offline
+- Help and safety, Terms of use and Privacy policy pages
 - Forgot-password flow by email
 - Tab bar at the bottom on phones (Home, Chats, Orders, My store, Account)
   with badges for unread chats and new orders
@@ -54,10 +58,23 @@ Built with Next.js and Supabase.
 ## Coming next
 
 1. Name, logo and domain (the name "Marketplace" is a placeholder)
-2. Terms, privacy policy and a support contact
-3. Install on a phone like an app, and phone notifications
-4. Shopping cart, so one order can hold several products from a store
-5. In-app payments (escrow) and delivery
+2. Phone notifications (the app can be installed, but it cannot yet buzz
+   the phone; emails cover this for now)
+3. Shopping cart, so one order can hold several products from a store
+4. In-app payments (escrow) and delivery
+
+## Before launch: things only you can fill in
+
+- **Who runs the market.** Set `NEXT_PUBLIC_COMPANY_NAME`,
+  `NEXT_PUBLIC_SUPPORT_EMAIL` and `NEXT_PUBLIC_SUPPORT_WHATSAPP` in
+  `.env.local` (and in your hosting settings). Until then the Help page
+  says "Contact details will be added here soon".
+- **Terms and privacy.** The pages in `src/app/terms` and `src/app/privacy`
+  describe how the app actually behaves, but have a lawyer read them. In
+  particular check the minimum age (written as 18) and anything specific
+  to your registered business.
+- **App icon.** The icons in `public/icons/` and `src/app/icon.png` are
+  drawn from the placeholder logo. Replace them when you have a real one.
 
 ## Security and speed
 

@@ -75,6 +75,17 @@ export default async function RegisterPage({ searchParams }: PageProps<"/registe
           <span className="hint">At least 8 characters.</span>
         </label>
         <button className="btn btn-lg w-full">Create account</button>
+        <p className="text-center text-xs leading-relaxed text-slate-500">
+          By creating an account you agree to our{" "}
+          <Link href="/terms" className="underline hover:text-slate-900">
+            terms of use
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="underline hover:text-slate-900">
+            privacy policy
+          </Link>
+          .
+        </p>
       </form>
       <p className="text-center text-sm text-slate-600">
         Already registered?{" "}

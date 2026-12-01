@@ -80,7 +80,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
 
   const [{ count: earlierReviews }, { data: chat }] = await Promise.all([
     // A buyer can review each store once, however many orders they place.
-    iAmBuyer && status === "delivered" && !review
+    iAmBuyer && status === "delivered" && !review && order.store_id
       ? supabase
           .from("reviews")
           .select("id", { count: "exact", head: true })
@@ -88,7 +88,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
           .eq("buyer_id", userId)
       : { count: 0 },
     // The seller can only reply in a chat the buyer has already started.
-    iAmSeller
+    iAmSeller && order.buyer_id && order.store_id
       ? supabase
           .from("conversations")
           .select("id")
@@ -240,7 +240,9 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
               question="Cancel this order? This cannot be undone."
             />
           )}
-          {iAmBuyer && <ChatButton storeId={order.store_id} back={`/orders/${id}`} outline />}
+          {iAmBuyer && order.store_id && (
+            <ChatButton storeId={order.store_id} back={`/orders/${id}`} outline />
+          )}
           {iAmSeller && chat && (
             <Link href={`/messages/${chat.id}`} className="btn-outline">
               <MessageCircle className="h-[18px] w-[18px]" aria-hidden />
@@ -337,7 +339,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
         </dl>
       </section>
 
-      {status === "delivered" && (review || (iAmBuyer && !alreadyReviewedStore)) && (
+      {status === "delivered" && (review || (iAmBuyer && !alreadyReviewedStore && order.store_id)) && (
         <section className="card p-5">
           <h2 className="font-bold">{review ? "Review" : "Rate this store"}</h2>
           {review ? (
@@ -376,7 +378,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
         </section>
       )}
 
-      {iAmBuyer && (
+      {iAmBuyer && order.store_id && (
         <p className="text-center text-xs text-slate-400">
           Problem with this seller?{" "}
           <Link href={`/report?store=${order.store_id}&next=${encodeURIComponent(`/orders/${id}`)}`} className="font-semibold underline hover:text-slate-700">
