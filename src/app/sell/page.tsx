@@ -63,6 +63,9 @@ export default async function SellPage({ searchParams }: PageProps<"/sell">) {
             <Link className="btn-outline" href={`/s/${store.slug}`}>
               View my store
             </Link>
+            <Link className="btn-outline" href="/orders?view=sales">
+              Store orders
+            </Link>
           </div>
           <p className="text-sm text-slate-600">
             People who registered through your link:{" "}

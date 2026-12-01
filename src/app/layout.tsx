@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import Link from "next/link";
+import { MainNav } from "@/components/MainNav";
 import { APP_NAME, isSupabaseConfigured, SITE_URL } from "@/lib/config";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { signOut } from "./actions";
@@ -18,61 +19,52 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const user = isSupabaseConfigured ? await getUser() : null;
 
-  // Unread chat messages, shown as a badge in the top bar.
-  let unread = 0;
+  // Badges: unread chat messages, and (for sellers) orders waiting to be confirmed.
+  let unreadChats = 0;
+  let pendingOrders = 0;
   if (user) {
     const supabase = await createClient();
-    const { data } = await supabase
-      .from("conversations")
-      .select("buyer_id, buyer_unread, seller_unread")
-      .or("buyer_unread.gt.0,seller_unread.gt.0");
-    for (const row of data ?? []) {
-      unread += row.buyer_id === user.id ? row.buyer_unread : row.seller_unread;
+    const [{ data: chats }, { count }] = await Promise.all([
+      supabase
+        .from("conversations")
+        .select("buyer_id, buyer_unread, seller_unread")
+        .or("buyer_unread.gt.0,seller_unread.gt.0"),
+      supabase
+        .from("orders")
+        .select("id", { count: "exact", head: true })
+        .eq("seller_id", user.id)
+        .eq("status", "pending"),
+    ]);
+    for (const row of chats ?? []) {
+      unreadChats += row.buyer_id === user.id ? row.buyer_unread : row.seller_unread;
     }
+    pendingOrders = count ?? 0;
   }
 
   return (
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <header className="border-b border-slate-200 bg-white">
-          <nav className="mx-auto flex max-w-5xl items-center justify-between gap-1 px-3 py-3 sm:gap-3 sm:px-4">
-            <Link href="/" className="text-base font-bold text-brand sm:text-lg">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+            <Link href="/" className="text-lg font-bold text-brand">
               {APP_NAME}
             </Link>
-            <div className="flex items-center gap-0.5 whitespace-nowrap text-sm sm:gap-2">
-              <Link
-                href="/search"
-                className="px-2 py-2 font-medium text-slate-600 hover:text-slate-900"
-              >
-                Search
-              </Link>
-              {user && (
-                <Link
-                  href="/messages"
-                  className="px-2 py-2 font-medium text-slate-600 hover:text-slate-900"
-                >
-                  Chats
-                  {unread > 0 && (
-                    <span className="ml-1 rounded-full bg-red-600 px-1.5 py-0.5 text-xs font-bold text-white">
-                      {unread > 99 ? "99+" : unread}
-                      <span className="sr-only"> unread</span>
-                    </span>
-                  )}
-                </Link>
-              )}
-              <Link href="/sell" className="btn-outline !px-3 !py-2">
-                {user ? "My store" : "Sell"}
-              </Link>
+            <div className="flex items-center gap-2">
+              <MainNav
+                signedIn={!!user}
+                unreadChats={unreadChats}
+                pendingOrders={pendingOrders}
+              />
               {!user && (
-                <Link href="/login" className="btn !px-3 !py-2">
+                <Link href="/login" className="btn !py-2">
                   Log in
                 </Link>
               )}
             </div>
-          </nav>
+          </div>
         </header>
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
-        <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-500">
+        <footer className="border-t border-slate-200 py-6 pb-24 text-center text-xs text-slate-500 sm:pb-6">
           © {APP_NAME}
           {user && (
             <form action={signOut} className="mt-2">

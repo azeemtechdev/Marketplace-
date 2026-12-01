@@ -34,16 +34,22 @@ Built with Next.js and Supabase.
   condition and price, and sorting by price or newest
 - Chat between buyer and seller: live messages, photos, product cards,
   unread badges, and a Chats inbox for both sides
+- Orders: buyers order from a product page and pay the seller directly (on
+  delivery or by transfer); sellers confirm, send out and mark as delivered;
+  either side can cancel early and the stock goes back
+- Reviews: buyers rate the store after delivery; ratings show on the store page
+- Reports: buyers can report a store, a product or a chat message
+- Bottom tab bar on phones with badges for unread chats and new orders
 - Product page at `/p/<id>` with photo gallery, price, stock and seller details
 
 ## Coming next
 
-1. Orders, reviews and reports
-2. Admin pages
-3. In-app payments (escrow) and delivery
-4. Phone notifications for new messages
+1. Admin pages (verify and suspend stores, handle reports, manage sections)
+2. Shopping cart, so one order can hold several products from a store
+3. Phone notifications for new messages and orders
+4. In-app payments (escrow) and delivery
 
-The database for steps 1 and 2 is already in place in `supabase/`.
+The database for step 1 is already in place in `supabase/`.
 
 ## Where things are
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChatButton } from "@/components/ChatButton";
 import { ProductCard, type ProductSummary } from "@/components/ProductCard";
-import { APP_NAME } from "@/lib/config";
+import { APP_NAME, one } from "@/lib/config";
 import { createClient, getUser } from "@/lib/supabase/server";
 
 // The public page behind every store's shareable link: /s/<slug>
@@ -45,7 +45,7 @@ export default async function StorePage({ params }: PageProps<"/s/[slug]">) {
   if (!store) notFound();
 
   const supabase = await createClient();
-  const [{ data: products }, user] = await Promise.all([
+  const [{ data: products }, user, { data: reviews }] = await Promise.all([
     supabase
       .from("products")
       .select("id, name, price, condition, stock, images")
@@ -54,6 +54,12 @@ export default async function StorePage({ params }: PageProps<"/s/[slug]">) {
       .order("created_at", { ascending: false })
       .limit(60),
     getUser(),
+    supabase
+      .from("reviews")
+      .select("id, rating, comment, created_at, buyer:profiles!reviews_buyer_id_fkey(full_name)")
+      .eq("store_id", store.id)
+      .order("created_at", { ascending: false })
+      .limit(20),
   ]);
 
   const category = Array.isArray(store.categories) ? store.categories[0] : store.categories;
@@ -117,6 +123,49 @@ export default async function StorePage({ params }: PageProps<"/s/[slug]">) {
           </p>
         )}
       </section>
+
+      <section>
+        <h2 className="mb-3 text-lg font-semibold">
+          Reviews
+          {store.rating_count > 0 &&
+            ` · ★ ${Number(store.rating_avg).toFixed(1)} (${store.rating_count})`}
+        </h2>
+        {reviews && reviews.length > 0 ? (
+          <ul className="card divide-y divide-slate-100">
+            {reviews.map((review) => (
+              <li key={review.id} className="p-4 text-sm">
+                <p className="flex items-center justify-between gap-2">
+                  <span className="font-medium">
+                    {one(review.buyer)?.full_name?.split(" ")[0] || "Buyer"}
+                  </span>
+                  <span className="text-amber-500" aria-label={`${review.rating} out of 5 stars`}>
+                    {"★".repeat(review.rating)}
+                    <span className="text-slate-300">{"★".repeat(5 - review.rating)}</span>
+                  </span>
+                </p>
+                {review.comment && (
+                  <p className="mt-1 whitespace-pre-line text-slate-700">{review.comment}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="card p-6 text-center text-sm text-slate-600">
+            No reviews yet. Buyers can rate this store after an order is delivered.
+          </p>
+        )}
+      </section>
+
+      {!isOwner && (
+        <p className="text-center text-xs text-slate-500">
+          <Link
+            href={`/report?store=${store.id}&next=${encodeURIComponent(here)}`}
+            className="hover:underline"
+          >
+            Report this store
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

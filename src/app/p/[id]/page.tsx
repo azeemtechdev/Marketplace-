@@ -107,12 +107,20 @@ export default async function ProductPage({ params }: PageProps<"/p/[id]">) {
                 Edit product
               </Link>
             ) : user ? (
-              <ChatButton
-                storeId={store.id}
-                productId={product.id}
-                back={`/p/${product.id}`}
-                label="Chat with seller about this"
-              />
+              <div className="flex flex-wrap gap-2">
+                {product.is_active && product.stock > 0 && (
+                  <Link href={`/checkout?product=${product.id}`} className="btn">
+                    Order now
+                  </Link>
+                )}
+                <ChatButton
+                  storeId={store.id}
+                  productId={product.id}
+                  back={`/p/${product.id}`}
+                  label="Chat with seller"
+                  outline
+                />
+              </div>
             ) : (
               <Link href={registerHref} className="btn">
                 Register to chat and buy
@@ -144,6 +152,16 @@ export default async function ProductPage({ params }: PageProps<"/p/[id]">) {
                 {product.description}
               </p>
             </div>
+          )}
+          {!isOwner && (
+            <p className="text-xs text-slate-500">
+              <Link
+                href={`/report?product=${product.id}&next=${encodeURIComponent(`/p/${product.id}`)}`}
+                className="hover:underline"
+              >
+                Report this product
+              </Link>
+            </p>
           )}
         </section>
       </div>

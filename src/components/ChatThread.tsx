@@ -366,6 +366,14 @@ export function ChatThread({
                     <p className="whitespace-pre-wrap break-words">{message.body}</p>
                   )}
                   <p className={`mt-0.5 text-right text-[10px] ${mine ? "text-teal-100" : "text-slate-500"}`}>
+                    {!mine && (
+                      <Link
+                        href={`/report?message=${message.id}&next=${encodeURIComponent(`/messages/${conversationId}`)}`}
+                        className="mr-2 underline"
+                      >
+                        Report
+                      </Link>
+                    )}
                     {timeFormat.format(date)}
                   </p>
                 </div>

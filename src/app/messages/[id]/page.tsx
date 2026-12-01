@@ -65,7 +65,7 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/mes
     : one(conversation.buyer)?.full_name || "Customer";
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-8.5rem)] min-h-96 max-w-xl flex-col">
+    <div className="mx-auto flex h-[calc(100dvh-12rem)] sm:h-[calc(100dvh-8.5rem)] min-h-96 max-w-xl flex-col">
       <div className="flex items-center gap-3 pb-3">
         <Link href="/messages" aria-label="Back to messages" className="text-xl text-brand">
           ←
