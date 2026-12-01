@@ -134,8 +134,12 @@ commit it, never share it.
    where id = (select id from auth.users where email = 'you@example.com');
    ```
 
-Admins can verify and suspend stores, manage market sections and handle
-reports.
+3. Reload the app. An **Admin** link now appears at the bottom of every
+   page; it opens `/admin`.
+
+Admins can verify and suspend stores, manage market sections, handle
+reports, and see or cancel any order. To make someone else an admin, run
+the same SQL with their email.
 
 ---
 

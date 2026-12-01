@@ -39,17 +39,16 @@ Built with Next.js and Supabase.
   either side can cancel early and the stock goes back
 - Reviews: buyers rate the store after delivery; ratings show on the store page
 - Reports: buyers can report a store, a product or a chat message
+- Admin pages at `/admin`: overview counts, reports, verify or suspend
+  stores, all orders, and market sections
 - Bottom tab bar on phones with badges for unread chats and new orders
 - Product page at `/p/<id>` with photo gallery, price, stock and seller details
 
 ## Coming next
 
-1. Admin pages (verify and suspend stores, handle reports, manage sections)
-2. Shopping cart, so one order can hold several products from a store
-3. Phone notifications for new messages and orders
-4. In-app payments (escrow) and delivery
-
-The database for step 1 is already in place in `supabase/`.
+1. Shopping cart, so one order can hold several products from a store
+2. Phone notifications for new messages and orders
+3. In-app payments (escrow) and delivery
 
 ## Where things are
 

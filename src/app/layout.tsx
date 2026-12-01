@@ -22,9 +22,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Badges: unread chat messages, and (for sellers) orders waiting to be confirmed.
   let unreadChats = 0;
   let pendingOrders = 0;
+  let isAdmin = false;
   if (user) {
     const supabase = await createClient();
-    const [{ data: chats }, { count }] = await Promise.all([
+    const [{ data: chats }, { count }, { data: profile }] = await Promise.all([
       supabase
         .from("conversations")
         .select("buyer_id, buyer_unread, seller_unread")
@@ -34,7 +35,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         .select("id", { count: "exact", head: true })
         .eq("seller_id", user.id)
         .eq("status", "pending"),
+      supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
     ]);
+    isAdmin = profile?.role === "admin";
     for (const row of chats ?? []) {
       unreadChats += row.buyer_id === user.id ? row.buyer_unread : row.seller_unread;
     }
@@ -66,6 +69,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
         <footer className="border-t border-slate-200 py-6 pb-24 text-center text-xs text-slate-500 sm:pb-6">
           © {APP_NAME}
+          {isAdmin && (
+            <Link href="/admin" className="ml-3 font-semibold text-brand underline">
+              Admin
+            </Link>
+          )}
           {user && (
             <form action={signOut} className="mt-2">
               <button className="font-medium text-slate-600 underline hover:text-slate-900">

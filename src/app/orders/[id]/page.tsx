@@ -67,6 +67,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
   const status = order.status as OrderStatus;
   const iAmBuyer = order.buyer_id === userId;
   const iAmSeller = order.seller_id === userId;
+  const isAdminOnly = !iAmBuyer && !iAmSeller; // only admins can see other people's orders
   const store = one(order.stores);
   const review = one(order.reviews);
   const step = STEPS.indexOf(status);
@@ -81,7 +82,9 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
         .maybeSingle()
     : { data: null };
 
-  const whatNext: Partial<Record<OrderStatus, string>> = iAmSeller
+  const whatNext: Partial<Record<OrderStatus, string>> = isAdminOnly
+    ? {}
+    : iAmSeller
     ? {
         pending: "Check you have the item, then confirm the order or cancel it.",
         confirmed: "Arrange delivery with the customer, then mark the order as sent out.",
@@ -97,7 +100,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <Link
-        href={iAmSeller ? "/orders?view=sales" : "/orders"}
+        href={isAdminOnly ? "/admin/orders" : iAmSeller ? "/orders?view=sales" : "/orders"}
         className="text-sm text-brand hover:underline"
       >
         ← All orders
@@ -132,7 +135,9 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
                 ? " by the seller"
                 : order.cancelled_by === order.buyer_id
                   ? " by the customer"
-                  : ""}
+                  : order.cancelled_by
+                    ? " by an admin"
+                    : ""}
             .
           </p>
         ) : (
@@ -178,7 +183,8 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
             />
           )}
           {((iAmSeller && (status === "pending" || status === "confirmed")) ||
-            (iAmBuyer && status === "pending")) && (
+            (iAmBuyer && status === "pending") ||
+            (isAdminOnly && status !== "delivered" && status !== "cancelled")) && (
             <StatusForm
               orderId={id}
               status="cancelled"
@@ -231,7 +237,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
 
       <section className="card space-y-1 p-5 text-sm">
         <h2 className="font-semibold">Delivery and payment</h2>
-        {iAmSeller && <p>Customer: {one(order.buyer)?.full_name || "Customer"}</p>}
+        {!iAmBuyer && <p>Customer: {one(order.buyer)?.full_name || "Customer"}</p>}
         <p>
           {order.delivery_address}, {order.delivery_city}, {order.delivery_state}
         </p>
