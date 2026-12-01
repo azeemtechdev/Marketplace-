@@ -1,10 +1,9 @@
-const MAX_SIDE = 1600;
 
 /** Shrink a photo in the browser so uploads are fast and cheap on mobile data. */
-export async function shrinkImage(file: File): Promise<Blob> {
+export async function shrinkImage(file: File, maxSide = 1600, quality = 0.82): Promise<Blob> {
   try {
     const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
@@ -15,7 +14,7 @@ export async function shrinkImage(file: File): Promise<Blob> {
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     bitmap.close();
     const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", 0.82),
+      canvas.toBlob(resolve, "image/jpeg", quality),
     );
     return blob ?? file;
   } catch {

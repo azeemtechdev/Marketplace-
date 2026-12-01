@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { safeNext, UUID } from "@/lib/config";
 import { REPORT_REASONS } from "@/lib/orders";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 
 export async function submitReport(form: FormData) {
   const text = (key: string) => String(form.get(key) ?? "").trim();
@@ -21,7 +21,7 @@ export async function submitReport(form: FormData) {
   const here = `/report?${query}`;
 
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const auth = { user: await getUser() };
   if (!auth.user) redirect(`/login?next=${encodeURIComponent(here)}`);
 
   const reason = text("reason");

@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/bits";
 import { ChatThread, type ChatMessage, type ChatProduct } from "@/components/ChatThread";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Chat" };
 
@@ -22,7 +22,7 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/mes
   if (!UUID.test(id)) notFound();
 
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const auth = { user: await getUser() };
   if (!auth.user) redirect(`/login?next=/messages/${id}`);
   const userId = auth.user.id;
 

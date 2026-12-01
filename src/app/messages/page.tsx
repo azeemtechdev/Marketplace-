@@ -6,7 +6,7 @@ import { LiveRefresh } from "@/components/LiveRefresh";
 import { Avatar } from "@/components/ui/Avatar";
 import { EmptyState } from "@/components/ui/bits";
 import { one } from "@/lib/config";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Chats" };
 
@@ -25,7 +25,7 @@ function when(value: string) {
 
 export default async function MessagesPage() {
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const auth = { user: await getUser() };
   if (!auth.user) redirect("/login?next=/messages");
   const userId = auth.user.id;
 

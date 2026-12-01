@@ -27,11 +27,22 @@ export function formatNaira(amount: number | string) {
   return naira.format(Number(amount));
 }
 
-/** Only allow redirects to pages inside the app. */
+/**
+ * Only allow redirects to pages inside the app. Rejects "//host" and "/\\host"
+ * (browsers treat a backslash like a slash, which would leave the site).
+ */
 export function safeNext(next: unknown, fallback = "/") {
-  return typeof next === "string" && next.startsWith("/") && !next.startsWith("//")
+  return typeof next === "string" && /^\/(?![/\\])[^\\\u0000-\u001f]*$/.test(next)
     ? next
     : fallback;
+}
+
+/**
+ * Small version of a product photo for lists and cards. Photos uploaded
+ * with a small copy are named "...-l.jpg" (large) and "...-s.jpg" (small).
+ */
+export function thumbUrl(url: string | undefined) {
+  return url?.replace(/-l\.jpg$/, "-s.jpg");
 }
 
 export const NIGERIAN_STATES = [

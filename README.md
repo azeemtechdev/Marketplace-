@@ -41,7 +41,8 @@ Built with Next.js and Supabase.
 - Reports: buyers can report a store, a product or a chat message
 - Admin pages at `/admin`: overview counts, reports, verify or suspend
   stores, all orders, and market sections
-- Account page to edit your name and phone and to log out
+- Account page to edit your name and phone, change password and log out
+- Forgot-password flow by email
 - Tab bar at the bottom on phones (Home, Chats, Orders, My store, Account)
   with badges for unread chats and new orders
 - Product page at `/p/<id>` with photo gallery, price, stock and seller details
@@ -51,6 +52,32 @@ Built with Next.js and Supabase.
 1. Shopping cart, so one order can hold several products from a store
 2. Phone notifications for new messages and orders
 3. In-app payments (escrow) and delivery
+
+## Security and speed
+
+A full review was done after the first build. In short:
+
+- The database is the security boundary. Every table has row-level rules,
+  and the rules were tested by attacking the database directly as a
+  visitor, a buyer, a seller and an admin.
+- The app sends security headers and a content security policy
+  (`next.config.ts`, `src/proxy.ts`), so it cannot be framed by another
+  site and only loads scripts and pictures from itself and your Supabase.
+- Spam and abuse limits live in the database (see `supabase/README.md`).
+- Search and listings were benchmarked with 200,000 products.
+
+Before launch, go through the **security checklist** in
+[supabase/README.md](supabase/README.md).
+
+Known limits, to revisit as the market grows:
+
+- A seller can still get fake reviews by creating second accounts and
+  ordering from themselves (now limited to one review per account per
+  store). In-app payments are the real cure.
+- There is no CAPTCHA on sign-up yet.
+- Orders, chats and admin lists show the latest 100 items without paging.
+- Very broad searches ("phone") take about 0.2 s at 200,000 products; a
+  dedicated search service would be the next step beyond that.
 
 ## Look and feel
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Banknote, ChevronRight, EyeOff, Flag, Pencil, ShieldCheck, Truck } from "lucide-react";
@@ -11,7 +12,8 @@ import { Rating, SectionHeader, VerifiedBadge } from "@/components/ui/bits";
 import { APP_NAME, formatNaira, one, SITE_URL, UUID } from "@/lib/config";
 import { createClient, getUser } from "@/lib/supabase/server";
 
-async function getProduct(id: string) {
+// cache(): the page and its title share one database request
+const getProduct = cache(async (id: string) => {
   if (!UUID.test(id)) return null;
   const supabase = await createClient();
   const { data } = await supabase
@@ -24,7 +26,7 @@ async function getProduct(id: string) {
   if (!data) return null;
   const store = one(data.stores);
   return store ? { ...data, store } : null;
-}
+});
 
 export async function generateMetadata({ params }: PageProps<"/p/[id]">): Promise<Metadata> {
   const product = await getProduct((await params).id);

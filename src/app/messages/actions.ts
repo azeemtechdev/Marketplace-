@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { safeNext } from "@/lib/config";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 
 /** "Chat with seller" button: open (or reopen) the chat with a store. */
 export async function startChat(form: FormData) {
@@ -11,7 +11,7 @@ export async function startChat(form: FormData) {
   const back = safeNext(String(form.get("back") ?? ""));
 
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const auth = { user: await getUser() };
   if (!auth.user) redirect(`/login?next=${encodeURIComponent(back)}`);
 
   const { data: conversationId, error } = await supabase.rpc("start_conversation", {

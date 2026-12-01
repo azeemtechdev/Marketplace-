@@ -7,7 +7,11 @@ import { signIn } from "../actions";
 export const metadata: Metadata = { title: "Log in" };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
-  const { error, message, next } = (await searchParams) as Record<string, string>;
+  const { notice, next } = (await searchParams) as Record<string, string>;
+  // Fixed texts picked by a code, so a crafted link cannot put its own
+  // words inside this page.
+  const error = { wrong: "Wrong email or password.", expired: "That link has expired or was already used. Please log in." }[notice];
+  const message = { confirm: "Check your email and tap the link to confirm your account." }[notice];
   const registerHref = next ? `/register?next=${encodeURIComponent(next)}` : "/register";
 
   return (
@@ -35,6 +39,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             autoComplete="current-password"
             required
           />
+          <Link href="/forgot-password" className="link mt-2 inline-block text-sm font-medium">
+            Forgot your password?
+          </Link>
         </label>
         <button className="btn btn-lg w-full">Log in</button>
       </form>

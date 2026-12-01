@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { SUPABASE_URL } from "@/lib/config";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 
 const BUCKET = "product-images";
 const MAX_IMAGES = 8;
@@ -12,7 +12,7 @@ export type ProductResult = { error: string };
 
 async function getSellerStore() {
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const auth = { user: await getUser() };
   if (!auth.user) redirect("/login?next=/sell");
   const { data: store } = await supabase
     .from("stores")
@@ -40,7 +40,9 @@ async function removeImages(
 ) {
   const paths = urls
     .map((url) => ownImagePath(url, userId))
-    .filter((path): path is string => path !== null);
+    .filter((path): path is string => path !== null)
+    // a large photo ("-l.jpg") has a small copy ("-s.jpg") to remove too
+    .flatMap((path) => (path.endsWith("-l.jpg") ? [path, path.replace(/-l\.jpg$/, "-s.jpg")] : [path]));
   if (paths.length > 0) await supabase.storage.from(BUCKET).remove(paths);
 }
 
@@ -118,6 +120,8 @@ export async function saveProduct(form: FormData): Promise<ProductResult> {
         error:
           error.code === "42501"
             ? "Your store cannot add products right now."
+            : error.code === "P0001"
+              ? error.message
             : "We could not save the product. Please try again.",
       };
     }

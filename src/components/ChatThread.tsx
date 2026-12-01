@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ImagePlus, Send, ShieldCheck, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { formatNaira } from "@/lib/config";
+import { formatNaira, thumbUrl } from "@/lib/config";
 import { imageExtension, shrinkImage } from "@/lib/images";
 import { createClient } from "@/lib/supabase/client";
 
@@ -121,12 +121,17 @@ export function ChatThread({
     [supabase],
   );
 
+  const badgeRefreshed = useRef(false);
   const markRead = useCallback(() => {
     if (document.visibilityState !== "visible") return;
     // The request is only sent once .then() is called.
-    supabase
-      .rpc("mark_conversation_read", { p_conversation_id: conversationId })
-      .then(() => router.refresh()); // updates the unread badge in the top bar
+    supabase.rpc("mark_conversation_read", { p_conversation_id: conversationId }).then(() => {
+      // Update the unread badge in the navigation, once per visit.
+      if (!badgeRefreshed.current) {
+        badgeRefreshed.current = true;
+        router.refresh();
+      }
+    });
   }, [supabase, conversationId, router]);
 
   /** Fetch anything newer than what is on screen (backup for the live connection). */
@@ -235,7 +240,10 @@ export function ChatThread({
       })
       .select(FIELDS)
       .single();
-    if (sendError || !data) return false;
+    if (sendError || !data) {
+      // P0001 = a message written for the user by the database (e.g. sending too fast)
+      return sendError?.code === "P0001" ? sendError.message : false;
+    }
     stickToBottom.current = true;
     setAttached(null);
     merge([data as ChatMessage]);
@@ -248,8 +256,9 @@ export function ChatThread({
     if ((!body && !attached) || sending) return;
     setSending(true);
     setError("");
-    if (await post({ body: body.slice(0, 4000) })) setText("");
-    else setError("Message not sent. Check your connection and try again.");
+    const sent = await post({ body: body.slice(0, 4000) });
+    if (sent === true) setText("");
+    else setError(sent || "Message not sent. Check your connection and try again.");
     setSending(false);
   }
 
@@ -258,18 +267,20 @@ export function ChatThread({
     if (!file || sending) return;
     setSending(true);
     setError("");
-    const blob = await shrinkImage(file);
+    const blob = await shrinkImage(file, 1280, 0.8);
     const path = `${conversationId}/${crypto.randomUUID()}.${imageExtension(blob)}`;
     const { error: uploadError } = await supabase.storage
       .from("chat-images")
       .upload(path, blob, { contentType: blob.type });
     if (uploadError) {
       setError("Photo not sent. Use a JPG, PNG or WebP image under 5 MB.");
-    } else if (!(await post({ image_path: path, body: text.trim().slice(0, 4000) }))) {
-      await supabase.storage.from("chat-images").remove([path]);
-      setError("Photo not sent. Check your connection and try again.");
     } else {
-      setText("");
+      const sent = await post({ image_path: path, body: text.trim().slice(0, 4000) });
+      if (sent === true) {
+        setText("");
+      } else {
+        setError(sent || "Photo not sent. Check your connection and try again.");
+      }
     }
     setSending(false);
   }
@@ -345,7 +356,7 @@ export function ChatThread({
                         <span className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-slate-100">
                           {product.images?.[0] && (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={product.images[0]} alt="" className="h-full w-full object-cover" />
+                            <img src={thumbUrl(product.images[0])} alt="" className="h-full w-full object-cover" />
                           )}
                         </span>
                         <span className="min-w-0">
@@ -407,7 +418,7 @@ export function ChatThread({
             <span className="h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-slate-200">
               {attachedProduct.images?.[0] && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={attachedProduct.images[0]} alt="" className="h-full w-full object-cover" />
+                <img src={thumbUrl(attachedProduct.images[0])} alt="" className="h-full w-full object-cover" />
               )}
             </span>
             <span className="min-w-0 flex-1 text-xs">

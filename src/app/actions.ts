@@ -1,9 +1,10 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { NIGERIAN_STATES, safeNext, SITE_URL } from "@/lib/config";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 
@@ -37,15 +38,21 @@ export async function signUp(form: FormData) {
       emailRedirectTo: `${SITE_URL}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });
-  if (error) back(error.message);
+  if (error) {
+    // Do not confirm whether an email already has an account.
+    back(
+      error.code === "user_already_exists" || /already/i.test(error.message)
+        ? "We could not create that account. If you already have one, log in or reset your password."
+        : error.code === "weak_password"
+          ? "Please choose a stronger password."
+          : "We could not create your account. Please check your details and try again.",
+    );
+  }
 
   // With "Confirm email" switched on in Supabase there is no session yet.
   if (!data.session) {
     redirect(
-      withParams("/login", {
-        message: "Check your email and tap the link to confirm your account.",
-        next,
-      }),
+      withParams("/login", { notice: "confirm", next }),
     );
   }
   revalidatePath("/", "layout");
@@ -60,7 +67,7 @@ export async function signIn(form: FormData) {
     password: String(form.get("password") ?? ""),
   });
   if (error) {
-    redirect(withParams("/login", { error: "Wrong email or password.", next }));
+    redirect(withParams("/login", { notice: "wrong", next }));
   }
   revalidatePath("/", "layout");
   redirect(next);
@@ -84,7 +91,7 @@ function slugify(value: string) {
 
 export async function openStore(form: FormData) {
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const auth = { user: await getUser() };
   if (!auth.user) redirect("/login?next=/sell");
 
   const name = text(form, "name");
@@ -124,7 +131,7 @@ export async function openStore(form: FormData) {
 
 export async function updateProfile(form: FormData) {
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const auth = { user: await getUser() };
   if (!auth.user) redirect("/login?next=/account");
 
   const fullName = text(form, "full_name");
@@ -140,4 +147,53 @@ export async function updateProfile(form: FormData) {
   if (profile.error || contact.error) back({ error: "We could not save your details. Please try again." });
   revalidatePath("/", "layout");
   back({ message: "Your details have been saved." });
+}
+
+/** Emails a link that lets the person choose a new password. */
+export async function requestPasswordReset(form: FormData) {
+  const email = text(form, "email").toLowerCase();
+  if (/^\S+@\S+\.\S+$/.test(email)) {
+    const supabase = await createClient();
+    await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${SITE_URL}/auth/callback?next=${encodeURIComponent("/account/password")}`,
+    });
+  }
+  // Same answer whether or not the email is registered, so nobody can use
+  // this form to find out who has an account.
+  redirect("/forgot-password?sent=1");
+}
+
+export async function updatePassword(form: FormData) {
+  const password = String(form.get("password") ?? "");
+  const current = String(form.get("current_password") ?? "");
+  const supabase = await createClient();
+  const user = await getUser();
+  if (!user) redirect("/login?next=/account/password");
+  const back = (error: string) => redirect(withParams("/account/password", { error }));
+  if (password.length < 8) back("Password must be at least 8 characters.");
+
+  // Someone who just came from a "forgot password" email has proved they
+  // own the email. Everyone else must type their current password, so a
+  // borrowed or stolen phone cannot be used to take over the account.
+  const cookieStore = await cookies();
+  const fromResetEmail = cookieStore.get("pw_reset")?.value === "1";
+  if (!fromResetEmail) {
+    const check = user.email
+      ? await supabase.auth.signInWithPassword({ email: user.email, password: current })
+      : null;
+    if (!check || check.error) back("Your current password is not correct.");
+  }
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    back(
+      error.code === "weak_password"
+        ? "Please choose a stronger password."
+        : error.code === "same_password"
+          ? "Choose a password you have not used before."
+          : "We could not change your password. Please try again.",
+    );
+  }
+  cookieStore.delete("pw_reset");
+  redirect(withParams("/account", { message: "Your password has been changed." }));
 }

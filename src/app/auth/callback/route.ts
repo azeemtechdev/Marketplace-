@@ -11,10 +11,21 @@ export async function GET(request: NextRequest) {
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(`${origin}${next}`);
+    if (!error) {
+      const response = NextResponse.redirect(`${origin}${next}`);
+      if (next === "/account/password") {
+        // Arrived from a "forgot password" email: allow choosing a new
+        // password without typing the old one, for the next 15 minutes.
+        response.cookies.set("pw_reset", "1", {
+          httpOnly: true,
+          secure: origin.startsWith("https://"),
+          sameSite: "lax",
+          path: "/",
+          maxAge: 15 * 60,
+        });
+      }
+      return response;
+    }
   }
-  const message = encodeURIComponent(
-    "That link has expired or was already used. Please log in.",
-  );
-  return NextResponse.redirect(`${origin}/login?error=${message}`);
+  return NextResponse.redirect(`${origin}/login?notice=expired`);
 }

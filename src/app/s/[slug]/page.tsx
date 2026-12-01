@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Flag, MapPin, Package, Settings, Star } from "lucide-react";
@@ -12,7 +13,8 @@ import { createClient, getUser } from "@/lib/supabase/server";
 
 // The public page behind every store's shareable link: /s/<slug>
 
-async function getStore(slug: string) {
+// cache(): the page and its title share one database request
+const getStore = cache(async (slug: string) => {
   const supabase = await createClient();
   const { data } = await supabase
     .from("stores")
@@ -22,7 +24,7 @@ async function getStore(slug: string) {
     .eq("slug", slug.toLowerCase())
     .maybeSingle();
   return data;
-}
+});
 
 export async function generateMetadata({
   params,
@@ -50,19 +52,23 @@ const reviewDate = new Intl.DateTimeFormat("en-NG", {
   year: "numeric",
 });
 
-export default async function StorePage({ params }: PageProps<"/s/[slug]">) {
+const PAGE_SIZE = 24;
+
+export default async function StorePage({ params, searchParams }: PageProps<"/s/[slug]">) {
   const store = await getStore((await params).slug);
   if (!store) notFound();
+  const page = Math.min(Math.max(Math.trunc(Number((await searchParams).page)) || 1, 1), 500);
 
   const supabase = await createClient();
-  const [{ data: products }, user, { data: reviews }] = await Promise.all([
+  const [{ data: products, count }, user, { data: reviews }] = await Promise.all([
     supabase
       .from("products")
-      .select("id, name, price, condition, stock, images")
+      .select("id, name, price, condition, stock, images", { count: "exact" })
       .eq("store_id", store.id)
       .eq("is_active", true)
       .order("created_at", { ascending: false })
-      .limit(60),
+      .order("id")
+      .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
     getUser(),
     supabase
       .from("reviews")
@@ -77,7 +83,8 @@ export default async function StorePage({ params }: PageProps<"/s/[slug]">) {
   const here = `/s/${store.slug}`;
   const registerHref = `/register?ref=${store.slug}&next=${encodeURIComponent(here)}`;
   const place = [store.city, store.state].filter(Boolean).join(", ") || "Nigeria";
-  const productCount = products?.length ?? 0;
+  const productCount = count ?? products?.length ?? 0;
+  const lastPage = Math.max(Math.ceil(productCount / PAGE_SIZE), 1);
 
   return (
     <div className="space-y-8">
@@ -143,7 +150,36 @@ export default async function StorePage({ params }: PageProps<"/s/[slug]">) {
       <section>
         <h2 className="section-title mb-3">Products</h2>
         {products && products.length > 0 ? (
-          <ProductGrid products={products as ProductSummary[]} />
+          <>
+            <ProductGrid products={products as ProductSummary[]} />
+            {lastPage > 1 && (
+              <nav aria-label="Product pages" className="mt-5 flex items-center justify-between">
+                {page > 1 ? (
+                  <Link href={page > 2 ? `${here}?page=${page - 1}` : here} className="btn-outline">
+                    Previous
+                  </Link>
+                ) : (
+                  <span />
+                )}
+                <span className="text-sm font-medium text-slate-500">
+                  Page {page} of {lastPage}
+                </span>
+                {page < lastPage ? (
+                  <Link href={`${here}?page=${page + 1}`} className="btn-outline">
+                    Next
+                  </Link>
+                ) : (
+                  <span />
+                )}
+              </nav>
+            )}
+          </>
+        ) : page > 1 ? (
+          <EmptyState icon={<Package className="h-7 w-7" aria-hidden />} title="No more products">
+            <Link href={here} className="btn mt-4">
+              Back to the first page
+            </Link>
+          </EmptyState>
         ) : (
           <EmptyState icon={<Package className="h-7 w-7" aria-hidden />} title="Nothing on the shelves yet">
             <p>

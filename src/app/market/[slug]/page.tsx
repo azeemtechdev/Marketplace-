@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, Store } from "lucide-react";
@@ -8,7 +9,8 @@ import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { EmptyState, SectionHeader } from "@/components/ui/bits";
 import { createClient } from "@/lib/supabase/server";
 
-async function getCategory(slug: string) {
+// cache(): the page and its title share one database request
+const getCategory = cache(async (slug: string) => {
   const supabase = await createClient();
   const { data } = await supabase
     .from("categories")
@@ -16,7 +18,7 @@ async function getCategory(slug: string) {
     .eq("slug", slug)
     .maybeSingle();
   return data;
-}
+});
 
 export async function generateMetadata({
   params,

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { NIGERIAN_STATES, UUID } from "@/lib/config";
 import { PAYMENT_METHODS } from "@/lib/orders";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 
@@ -26,7 +26,7 @@ export async function placeOrder(form: FormData) {
   const back = (error: string) => redirect(`${here}&error=${encodeURIComponent(error)}`);
 
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const auth = { user: await getUser() };
   if (!auth.user) redirect(`/login?next=${encodeURIComponent(here)}`);
 
   if (!UUID.test(productId)) redirect("/search");
@@ -99,7 +99,7 @@ export async function submitReview(form: FormData) {
   }
 
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const auth = { user: await getUser() };
   if (!auth.user) redirect(`/login?next=/orders/${orderId}`);
 
   const { data: order } = await supabase
@@ -119,7 +119,7 @@ export async function submitReview(form: FormData) {
   if (error) {
     back(
       error.code === "23505"
-        ? "You have already reviewed this order."
+        ? "You have already reviewed this store. You can only review a store once."
         : "You can review an order once it has been delivered.",
     );
   }

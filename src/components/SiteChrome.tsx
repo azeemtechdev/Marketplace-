@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Home, MessageCircle, Package, Search, Store, User, type LucideIcon } from "lucide-react";
 
 /** Pages where the person is focused on one task: no search bar, no tab bar. */
-const FOCUS = [/^\/p\//, /^\/checkout/, /^\/messages\/./, /^\/login/, /^\/register/, /^\/sell\/products/, /^\/report/];
+const FOCUS = [/^\/p\//, /^\/checkout/, /^\/messages\/./, /^\/login/, /^\/register/, /^\/forgot-password/, /^\/account\/password/, /^\/sell\/products/, /^\/report/];
 const isFocus = (pathname: string) => FOCUS.some((pattern) => pattern.test(pathname));
 
 function Badge({ count }: { count: number }) {
@@ -25,7 +25,7 @@ export function HeaderSearch({ className = "", phone }: { className?: string; ph
   // Phones hide it on single-task pages to save room; computers only on sign-in pages.
   const hidden = phone
     ? isFocus(pathname) || pathname.startsWith("/admin")
-    : /^\/(login|register)/.test(pathname);
+    : /^\/(login|register|forgot-password)/.test(pathname);
   if (hidden) return null;
   return (
     <form action="/search" role="search" className={className}>

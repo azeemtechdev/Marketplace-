@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { Notice } from "@/components/Notice";
 import { safeNext, UUID } from "@/lib/config";
 import { REPORT_REASONS } from "@/lib/orders";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { submitReport } from "./actions";
 
 export const metadata: Metadata = { title: "Report a problem" };
@@ -21,7 +21,7 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
   if (!storeId && !productId && !messageId) notFound();
 
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const auth = { user: await getUser() };
   if (!auth.user) {
     const query = new URLSearchParams(params).toString();
     redirect(`/login?next=${encodeURIComponent(`/report?${query}`)}`);

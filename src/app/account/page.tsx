@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronRight, LogOut, MessageCircle, Package, ShieldCheck, Store } from "lucide-react";
+import { ChevronRight, KeyRound, LogOut, MessageCircle, Package, ShieldCheck, Store } from "lucide-react";
 import { Notice } from "@/components/Notice";
 import { Avatar } from "@/components/ui/Avatar";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { signOut, updateProfile } from "../actions";
 
 export const metadata: Metadata = { title: "Account" };
@@ -12,13 +12,14 @@ export const metadata: Metadata = { title: "Account" };
 export default async function AccountPage({ searchParams }: PageProps<"/account">) {
   const { error, message } = (await searchParams) as Record<string, string>;
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const auth = { user: await getUser() };
   if (!auth.user) redirect("/login?next=/account");
 
-  const [{ data: profile }, { data: contact }, { data: store }] = await Promise.all([
-    supabase.from("profiles").select("full_name, avatar_url, role").eq("id", auth.user.id).maybeSingle(),
+  const [{ data: profile }, { data: contact }, { data: store }, { data: isAdmin }] = await Promise.all([
+    supabase.from("profiles").select("full_name, avatar_url").eq("id", auth.user.id).maybeSingle(),
     supabase.from("profile_private").select("phone").eq("id", auth.user.id).maybeSingle(),
     supabase.from("stores").select("name").eq("owner_id", auth.user.id).maybeSingle(),
+    supabase.rpc("is_admin"),
   ]);
   const name = profile?.full_name || "Your account";
 
@@ -31,7 +32,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
       label: store ? store.name : "Open your store",
       note: store ? "Products, orders and your store link" : "Start selling in two minutes",
     },
-    ...(profile?.role === "admin"
+    ...(isAdmin === true
       ? [{ href: "/admin", icon: ShieldCheck, label: "Admin", note: "Reports, stores and sections" }]
       : []),
   ];
@@ -91,6 +92,11 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
           <button className="btn">Save details</button>
         </form>
       </section>
+
+      <Link href="/account/password" className="btn-outline w-full">
+        <KeyRound className="h-4 w-4" aria-hidden />
+        Change password
+      </Link>
 
       <form action={signOut}>
         <button className="btn-outline w-full text-red-700">

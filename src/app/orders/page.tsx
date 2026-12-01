@@ -4,9 +4,9 @@ import { redirect } from "next/navigation";
 import { ChevronRight, ImageOff, Package } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { EmptyState } from "@/components/ui/bits";
-import { formatNaira, one } from "@/lib/config";
+import { formatNaira, one, thumbUrl } from "@/lib/config";
 import { orderDate, type OrderStatus } from "@/lib/orders";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Orders" };
 
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Orders" };
 export default async function OrdersPage({ searchParams }: PageProps<"/orders">) {
   const wantsSales = (await searchParams).view === "sales";
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const auth = { user: await getUser() };
   if (!auth.user) redirect("/login?next=/orders");
   const userId = auth.user.id;
 
@@ -90,7 +90,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
                   <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100 text-slate-300">
                     {photo ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={photo} alt="" className="h-full w-full object-cover" loading="lazy" />
+                      <img src={thumbUrl(photo)} alt="" className="h-full w-full object-cover" loading="lazy" />
                     ) : (
                       <ImageOff className="h-6 w-6" strokeWidth={1.5} aria-hidden />
                     )}

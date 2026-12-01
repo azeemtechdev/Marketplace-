@@ -6,8 +6,8 @@ import { Notice } from "@/components/Notice";
 import { ShareButton } from "@/components/ShareButton";
 import { Avatar } from "@/components/ui/Avatar";
 import { EmptyState, VerifiedBadge } from "@/components/ui/bits";
-import { APP_NAME, formatNaira, NIGERIAN_STATES, SITE_URL, storeLink } from "@/lib/config";
-import { createClient } from "@/lib/supabase/server";
+import { APP_NAME, formatNaira, thumbUrl, NIGERIAN_STATES, SITE_URL, storeLink } from "@/lib/config";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { openStore } from "../actions";
 
 export const metadata: Metadata = { title: "My store" };
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "My store" };
 export default async function SellPage({ searchParams }: PageProps<"/sell">) {
   const { error, opened, saved } = (await searchParams) as Record<string, string>;
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const auth = { user: await getUser() };
   if (!auth.user) redirect("/login?next=/sell");
 
   const { data: store } = await supabase
@@ -156,7 +156,7 @@ export default async function SellPage({ searchParams }: PageProps<"/sell">) {
                       {product.images?.[0] ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={product.images[0]}
+                          src={thumbUrl(product.images[0])}
                           alt=""
                           className="h-full w-full object-cover"
                           loading="lazy"

@@ -27,21 +27,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   let pendingOrders = 0;
   if (user) {
     const supabase = await createClient();
-    const [{ data: chats }, { count }] = await Promise.all([
-      supabase
-        .from("conversations")
-        .select("buyer_id, buyer_unread, seller_unread")
-        .or("buyer_unread.gt.0,seller_unread.gt.0"),
-      supabase
-        .from("orders")
-        .select("id", { count: "exact", head: true })
-        .eq("seller_id", user.id)
-        .eq("status", "pending"),
-    ]);
-    for (const row of chats ?? []) {
-      unreadChats += row.buyer_id === user.id ? row.buyer_unread : row.seller_unread;
-    }
-    pendingOrders = count ?? 0;
+    const { data: badges } = await supabase.rpc("my_badges");
+    unreadChats = Number(badges?.unread_chats ?? 0);
+    pendingOrders = Number(badges?.pending_orders ?? 0);
   }
   const counts = { signedIn: !!user, unreadChats, pendingOrders };
 

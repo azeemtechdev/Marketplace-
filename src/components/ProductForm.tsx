@@ -84,23 +84,38 @@ export function ProductForm({
         }
         done += 1;
         setStatus(`Uploading photo ${done} of ${pending}...`);
-        const blob = await shrinkImage(photo.file);
-        const extension = imageExtension(blob);
-        const path = `${userId}/${crypto.randomUUID()}.${extension}`;
-        const { error: uploadError } = await supabase.storage
-          .from("product-images")
-          .upload(path, blob, { contentType: blob.type, cacheControl: "31536000" });
-        if (uploadError) {
+        // A large copy for the product page and a small one for lists and
+        // cards, so browsing uses very little data.
+        const large = await shrinkImage(photo.file);
+        const small = await shrinkImage(photo.file, 480, 0.72);
+        const paired = large.type === "image/jpeg" && small.type === "image/jpeg" && small !== photo.file;
+        const id = crypto.randomUUID();
+        const path = paired ? `${userId}/${id}-l.jpg` : `${userId}/${id}.${imageExtension(large)}`;
+        const files: [string, Blob][] = paired
+          ? [[path, large], [`${userId}/${id}-s.jpg`, small]]
+          : [[path, large]];
+
+        let failed = false;
+        for (const [filePath, blob] of files) {
+          const { error: uploadError } = await supabase.storage
+            .from("product-images")
+            .upload(filePath, blob, { contentType: blob.type, cacheControl: "31536000" });
+          if (uploadError) {
+            failed = true;
+            break;
+          }
+          uploaded.push(filePath);
+        }
+        if (failed) {
           if (uploaded.length > 0) {
             await supabase.storage.from("product-images").remove(uploaded);
           }
           setStatus("");
           setError(
-            "A photo could not be uploaded. Use a JPG, PNG or WebP image under 5 MB and check your connection.",
+            "A photo could not be uploaded. Use a JPG, PNG or WebP image under 2 MB and check your connection.",
           );
           return;
         }
-        uploaded.push(path);
         urls.push(supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl);
       }
 

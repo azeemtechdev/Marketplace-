@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ImageOff, MapPin } from "lucide-react";
-import { formatNaira } from "@/lib/config";
+import { formatNaira, thumbUrl } from "@/lib/config";
 import { VerifiedBadge } from "./ui/bits";
 
 export type ProductSummary = {
@@ -26,7 +26,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
         {product.images?.[0] ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={product.images[0]}
+            src={thumbUrl(product.images[0])}
             alt=""
             loading="lazy"
             className={`h-full w-full object-cover transition duration-500 group-hover:scale-105 ${

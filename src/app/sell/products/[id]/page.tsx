@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { ProductForm, type EditableProduct } from "@/components/ProductForm";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Edit product" };
 
@@ -12,7 +12,7 @@ export default async function EditProductPage({
 }: PageProps<"/sell/products/[id]">) {
   const { id } = await params;
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const auth = { user: await getUser() };
   if (!auth.user) redirect(`/login?next=/sell/products/${id}`);
 
   const { data: product } = await supabase

@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 
 /**
  * For admin pages and actions: returns the database client for an admin,
@@ -8,13 +8,9 @@ import { createClient } from "@/lib/supabase/server";
  */
 export async function requireAdmin(next = "/admin") {
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const auth = { user: await getUser() };
   if (!auth.user) redirect(`/login?next=${encodeURIComponent(next)}`);
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", auth.user.id)
-    .maybeSingle();
-  if (profile?.role !== "admin") notFound();
+  const { data: isAdmin } = await supabase.rpc("is_admin");
+  if (isAdmin !== true) notFound();
   return { supabase, user: auth.user };
 }

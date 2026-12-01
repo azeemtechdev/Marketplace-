@@ -7,13 +7,14 @@ the steps below once, on your laptop. It takes about 15 minutes.
 supabase/
 ├── README.md          ← this guide
 ├── all_in_one.sql     ← every migration joined into one file (for copy and paste)
-└── migrations/        ← the same SQL split into 6 ordered files
+└── migrations/        ← the same SQL split into 7 ordered files
     ├── 20261130000001_tables.sql
     ├── 20261130000002_functions_and_triggers.sql
     ├── 20261130000003_security_policies.sql
     ├── 20261130000004_storage_and_realtime.sql
     ├── 20261130000005_seed_categories.sql
-    └── 20261130000006_search_sorting.sql
+    ├── 20261130000006_search_sorting.sql
+    └── 20261201000007_hardening_and_speed.sql
 ```
 
 ## Step 1: Create the Supabase project
@@ -84,7 +85,9 @@ Go to **Authentication** in the dashboard.
    - **Redirect URLs**: add `http://localhost:3000/**` and later
      `https://yourapp.com/**`.
 3. Optional while testing: under the Email provider, turn off **Confirm
-   email** so test accounts work instantly. Turn it back on before launch.
+   email** so test accounts work instantly. **Turn it back on before real
+   people use the app.** With it off, anyone can create unlimited throwaway
+   accounts, which makes spam and fake reviews much easier.
 
 Notes for later:
 
@@ -159,16 +162,29 @@ the same SQL with their email.
 
 Rules the database enforces by itself, whatever the app does:
 
-- A user can only become an admin from the SQL Editor or by another admin.
+- A user can only become an admin from the SQL Editor or by another admin,
+  and the public cannot see who the admins are.
 - Opening a store makes a buyer a seller. One store per person.
 - A seller cannot verify their own store, change its rating, or change its
   link after creating it.
 - A buyer cannot set their own price: orders are created by the
   `place_order` function, which reads prices and stock from the database.
-- Order status can only move in allowed steps (see below), and cancelling
-  puts the stock back.
-- A review needs a delivered order from that store.
+- Stock is only taken when the **seller confirms** an order, so a fake order
+  cannot make a product show "Sold out". Cancelling a confirmed order puts
+  the stock back.
+- A buyer can have at most 3 unconfirmed orders with one store, 10 in total.
+- Order status can only move in allowed steps (see below).
+- A review needs a delivered order from that store, cannot be moved to
+  another order or store, and each buyer can review a store once.
 - Chat photos are only visible to the two people in the chat.
+- Sellers' phone numbers and addresses are readable only by the seller and
+  admins. Reports are readable only by admins.
+- Dates are set by the database, so a product cannot be pushed to the top
+  of "newest" with a fake date and a chat message cannot be backdated.
+- Limits against spam: 30 chat messages a minute and 40 new chats a day per
+  person, 10 reports a day, 500 products per store, 3,000 product photos
+  per seller, and nobody can report their own message.
+- A suspended store cannot send chat messages.
 
 ### Functions the app calls
 
@@ -179,7 +195,10 @@ Rules the database enforces by itself, whatever the app does:
 | `mark_conversation_read(p_conversation_id)` | Clear the unread badge. |
 | `place_order(p_store_id, p_items, p_delivery_address, p_delivery_state, p_delivery_city, p_phone, p_payment_method, p_note)` | Create an order. `p_items` looks like `[{"product_id": "...", "quantity": 2}]`. |
 | `update_order_status(p_order_id, p_status)` | Move an order forward or cancel it. |
-| `my_referral_count()` | For a seller: how many people registered through their link. |
+| `my_referral_count()` | For a seller: how many people registered through their link (confirmed emails only). |
+| `my_badges()` | Unread chats and new orders for the navigation, in one request. |
+| `store_contacts(p_store_ids)` | Phone and address of stores, for the owner and admins only. |
+| `is_admin()` | Whether the signed-in user is an admin. |
 
 ### Order steps
 
@@ -198,7 +217,10 @@ pending ──seller──> confirmed ──seller──> out_for_delivery ─�
 | `product-images` | `<user id>/<file>` | everyone |
 | `chat-images` | `<conversation id>/<file>` | the two people in the chat |
 
-Images only (JPEG, PNG, WebP), up to 5 MB (2 MB for avatars).
+Images only (JPEG, PNG, WebP), up to 2 MB each (5 MB for store logos and
+banners). The app shrinks photos on the phone before uploading, and saves a
+small copy of each product photo (`...-s.jpg`) for lists so browsing uses
+little data.
 
 ### How the store link gives the seller credit
 
@@ -206,6 +228,45 @@ When someone opens `yourapp.com/s/ade-gadgets` and registers, the app sends
 `ref: "ade-gadgets"` with the sign-up. The database saves that store on the
 new user's `profile_private.referred_by_store_id`, and the seller sees the
 total through `my_referral_count()`.
+
+## Before real people use the app: security checklist
+
+The code and database rules were reviewed and hardened, but these settings
+live in dashboards, so only you can do them.
+
+**Supabase dashboard**
+
+- [ ] **Authentication → Sign In / Providers → Email:** "Confirm email" is
+      **on**.
+- [ ] **Authentication → URL Configuration:** Site URL is your real address,
+      and the redirect list holds only your real address (remove
+      `http://localhost:3000/**` when you no longer develop against this
+      project).
+- [ ] **Authentication → Emails → SMTP Settings:** your own email service is
+      connected (sign-up and password-reset emails depend on it).
+- [ ] **Authentication → Sign In / Providers → Email:** minimum password
+      length is 8 or more. If your plan offers "Leaked password protection",
+      switch it on.
+- [ ] **Advisors → Security Advisor:** run it once after the migrations and
+      read anything it flags.
+- [ ] **Never** paste the `service_role` / secret key into the app, a chat or
+      a screenshot, and never switch off "Row Level Security" on a table.
+- [ ] Backups: the free plan keeps no automatic backups. Move to a paid plan
+      (daily backups) before the data matters.
+
+**Where the app is hosted (for example Vercel)**
+
+- [ ] `NEXT_PUBLIC_SITE_URL` is your real `https://` address.
+- [ ] Choose a hosting region close to your Supabase region; every page
+      talks to the database, so distance is felt on every tap.
+
+**Day to day**
+
+- To block an abusive person entirely: **Authentication → Users**, find
+  them, **Ban user**. To hide a bad store, use **Admin → Stores → Suspend**
+  in the app.
+- Optional speed-up: **Project Settings → JWT Keys**, move to the newer
+  signing keys. The app then checks logins without a network round trip.
 
 ## Changing the database later
 

@@ -5,8 +5,8 @@ import { Banknote, ChevronLeft, ImageOff, Landmark, Lock, PackageX } from "lucid
 import { Notice } from "@/components/Notice";
 import { OrderSummary } from "@/components/OrderSummary";
 import { EmptyState } from "@/components/ui/bits";
-import { formatNaira, NIGERIAN_STATES, one, UUID } from "@/lib/config";
-import { createClient } from "@/lib/supabase/server";
+import { formatNaira, NIGERIAN_STATES, one, thumbUrl, UUID } from "@/lib/config";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { placeOrder } from "../orders/actions";
 
 export const metadata: Metadata = { title: "Place order" };
@@ -24,7 +24,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
   const here = `/checkout?product=${productId}`;
 
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const auth = { user: await getUser() };
   if (!auth.user) redirect(`/login?next=${encodeURIComponent(here)}`);
 
   const [{ data: product }, { data: saved }] = await Promise.all([
@@ -168,7 +168,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
               <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100 text-slate-300">
                 {product.images?.[0] ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={product.images[0]} alt="" className="h-full w-full object-cover" />
+                  <img src={thumbUrl(product.images[0])} alt="" className="h-full w-full object-cover" />
                 ) : (
                   <ImageOff className="h-6 w-6" strokeWidth={1.5} aria-hidden />
                 )}
@@ -187,8 +187,8 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
             <button className="btn btn-lg w-full">Place order</button>
             <p className="flex items-start gap-2 text-xs leading-relaxed text-slate-500">
               <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-              No payment is taken now. The seller confirms your order first, and
-              you can cancel before they do.
+              No payment is taken now. The item is set aside for you when the
+              seller confirms, and you can cancel before they do.
             </p>
           </aside>
         </form>

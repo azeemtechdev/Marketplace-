@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { ImageOff } from "lucide-react";
+import { thumbUrl } from "@/lib/config";
 
 /** Swipeable photos with small previews underneath. */
 export function ProductGallery({ images, name }: { images: string[]; name: string }) {
@@ -64,7 +65,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
                 }`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url} alt="" className="h-full w-full object-cover" />
+                <img src={thumbUrl(url)} alt="" className="h-full w-full object-cover" />
               </button>
             </li>
           ))}

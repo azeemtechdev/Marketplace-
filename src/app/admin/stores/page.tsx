@@ -21,7 +21,7 @@ export default async function AdminStores({ searchParams }: PageProps<"/admin/st
   let query = supabase
     .from("stores")
     .select(
-      "id, owner_id, name, slug, state, city, phone, is_verified, status, rating_avg, rating_count, created_at, categories(name), owner:profiles!stores_owner_id_fkey(full_name)",
+      "id, owner_id, name, slug, state, city, is_verified, status, rating_avg, rating_count, created_at, categories(name), owner:profiles!stores_owner_id_fkey(full_name)",
     )
     .order("created_at", { ascending: false })
     .limit(100);
@@ -31,14 +31,18 @@ export default async function AdminStores({ searchParams }: PageProps<"/admin/st
   if (show === "suspended") query = query.eq("status", "suspended");
   const { data: stores } = await query;
 
-  // Owners' phone numbers, to call a seller before verifying them.
-  const { data: contacts } = stores?.length
-    ? await supabase
-        .from("profile_private")
-        .select("id, phone")
-        .in("id", stores.map((store) => store.owner_id))
-    : { data: [] };
-  const phones = new Map((contacts ?? []).map((row) => [row.id, row.phone]));
+  // Phone numbers, to call a seller before verifying them. Store contact
+  // details are not public; this function only answers admins and owners.
+  const [{ data: storeContacts }, { data: ownerContacts }] = stores?.length
+    ? await Promise.all([
+        supabase.rpc("store_contacts", { p_store_ids: stores.map((store) => store.id) }),
+        supabase.from("profile_private").select("id, phone").in("id", stores.map((store) => store.owner_id)),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const storePhones = new Map(
+    ((storeContacts ?? []) as { store_id: string; phone: string | null }[]).map((row) => [row.store_id, row.phone]),
+  );
+  const phones = new Map((ownerContacts ?? []).map((row) => [row.id, row.phone]));
 
   const here = `/admin/stores?${new URLSearchParams({ ...(q && { q }), ...(show && { show }) })}`;
 
@@ -76,7 +80,7 @@ export default async function AdminStores({ searchParams }: PageProps<"/admin/st
       {stores && stores.length > 0 ? (
         <ul className="space-y-3">
           {stores.map((store) => {
-            const phone = store.phone || phones.get(store.owner_id);
+            const phone = storePhones.get(store.id) || phones.get(store.owner_id);
             const suspended = store.status === "suspended";
             return (
               <li key={store.id} className="card space-y-2 p-4">

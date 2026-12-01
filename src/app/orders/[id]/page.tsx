@@ -12,7 +12,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { Stars } from "@/components/ui/bits";
 import { formatNaira, one, UUID } from "@/lib/config";
 import { orderDate, PAYMENT_METHODS, type OrderStatus } from "@/lib/orders";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { setOrderStatus, submitReview } from "../actions";
 
 export const metadata: Metadata = { title: "Order" };
@@ -56,7 +56,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
   if (!UUID.test(id)) notFound();
 
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const auth = { user: await getUser() };
   if (!auth.user) redirect(`/login?next=/orders/${id}`);
   const userId = auth.user.id;
 
@@ -77,6 +77,17 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
   const store = one(order.stores);
   const review = one(order.reviews);
   const step = STEPS.indexOf(status);
+
+  // A buyer can review each store once, however many orders they place.
+  const { count: earlierReviews } =
+    iAmBuyer && status === "delivered" && !review
+      ? await supabase
+          .from("reviews")
+          .select("id", { count: "exact", head: true })
+          .eq("store_id", order.store_id)
+          .eq("buyer_id", userId)
+      : { count: 0 };
+  const alreadyReviewedStore = (earlierReviews ?? 0) > 0;
 
   // The seller can only reply in a chat the buyer has already started.
   const { data: chat } = iAmSeller
@@ -100,7 +111,10 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
         pending: "Waiting for the seller to confirm. You can still cancel.",
         confirmed: "The seller is preparing your order. Agree delivery and payment in chat.",
         out_for_delivery: "Your order is on the way. Tap the button below once you have it.",
-        delivered: review ? undefined : "Your order was delivered. Please rate the store below.",
+        delivered:
+          review || alreadyReviewedStore
+            ? undefined
+            : "Your order was delivered. Please rate the store below.",
       };
 
   return (
@@ -323,7 +337,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
         </dl>
       </section>
 
-      {status === "delivered" && (review || iAmBuyer) && (
+      {status === "delivered" && (review || (iAmBuyer && !alreadyReviewedStore)) && (
         <section className="card p-5">
           <h2 className="font-bold">{review ? "Review" : "Rate this store"}</h2>
           {review ? (
