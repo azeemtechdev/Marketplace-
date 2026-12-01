@@ -41,7 +41,9 @@ Built with Next.js and Supabase.
 - Reports: buyers can report a store, a product or a chat message
 - Admin pages at `/admin`: overview counts, reports, verify or suspend
   stores, all orders, and market sections
-- Bottom tab bar on phones with badges for unread chats and new orders
+- Account page to edit your name and phone and to log out
+- Tab bar at the bottom on phones (Home, Chats, Orders, My store, Account)
+  with badges for unread chats and new orders
 - Product page at `/p/<id>` with photo gallery, price, stock and seller details
 
 ## Coming next
@@ -50,12 +52,25 @@ Built with Next.js and Supabase.
 2. Phone notifications for new messages and orders
 3. In-app payments (escrow) and delivery
 
+## Look and feel
+
+The design is set up in one place so it is easy to rebrand:
+
+- **Name:** `APP_NAME` in `src/lib/config.ts`.
+- **Colours:** the `--color-brand-*` (green) and `--color-gold-*` values at
+  the top of `src/app/globals.css`. Change them and every screen follows.
+- **Font:** Plus Jakarta Sans, set in `src/app/layout.tsx`.
+- **Buttons, inputs, cards:** the `.btn`, `.input`, `.card` styles in
+  `src/app/globals.css`.
+- **Logo:** `src/components/Logo.tsx`.
+
 ## Where things are
 
 | Path | What |
 |---|---|
 | `supabase/` | Database migrations and the setup guide |
 | `src/app/` | Pages (`page.tsx` files) and form actions (`actions.ts`) |
+| `src/components/` | Shared pieces: cards, navigation, chat, forms |
 | `src/lib/config.ts` | App name, naira formatting, list of states |
 | `src/lib/supabase/` | Database connection helpers |
 | `.env.example` | Template for your `.env.local` settings |

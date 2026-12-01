@@ -1,13 +1,14 @@
-import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
-import { MainNav } from "@/components/MainNav";
+import { Suspense } from "react";
+import { Logo } from "@/components/Logo";
+import { BottomNav, DesktopNav, HeaderSearch } from "@/components/SiteChrome";
 import { APP_NAME, isSupabaseConfigured, SITE_URL } from "@/lib/config";
 import { createClient, getUser } from "@/lib/supabase/server";
-import { signOut } from "./actions";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -16,16 +17,17 @@ export const metadata: Metadata = {
     "An online market where every seller has a store. Find a store, chat with the seller and buy without leaving the app.",
 };
 
+export const viewport: Viewport = { themeColor: "#ffffff" };
+
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const user = isSupabaseConfigured ? await getUser() : null;
 
   // Badges: unread chat messages, and (for sellers) orders waiting to be confirmed.
   let unreadChats = 0;
   let pendingOrders = 0;
-  let isAdmin = false;
   if (user) {
     const supabase = await createClient();
-    const [{ data: chats }, { count }, { data: profile }] = await Promise.all([
+    const [{ data: chats }, { count }] = await Promise.all([
       supabase
         .from("conversations")
         .select("buyer_id, buyer_unread, seller_unread")
@@ -35,53 +37,62 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         .select("id", { count: "exact", head: true })
         .eq("seller_id", user.id)
         .eq("status", "pending"),
-      supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
     ]);
-    isAdmin = profile?.role === "admin";
     for (const row of chats ?? []) {
       unreadChats += row.buyer_id === user.id ? row.buyer_unread : row.seller_unread;
     }
     pendingOrders = count ?? 0;
   }
+  const counts = { signedIn: !!user, unreadChats, pendingOrders };
 
   return (
-    <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
+    <html lang="en" className={`${jakarta.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
-        <header className="border-b border-slate-200 bg-white">
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-            <Link href="/" className="text-lg font-bold text-brand">
-              {APP_NAME}
-            </Link>
-            <div className="flex items-center gap-2">
-              <MainNav
-                signedIn={!!user}
-                unreadChats={unreadChats}
-                pendingOrders={pendingOrders}
-              />
+        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+          <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 md:h-16">
+            <Logo />
+            <Suspense>
+              <HeaderSearch className="hidden max-w-xl flex-1 md:block" />
+            </Suspense>
+            <div className="ml-auto flex items-center gap-2">
+              <DesktopNav {...counts} />
               {!user && (
-                <Link href="/login" className="btn !py-2">
+                <Link href="/login" className="btn btn-sm md:hidden">
                   Log in
                 </Link>
               )}
             </div>
           </div>
+          <Suspense>
+            <HeaderSearch phone className="px-4 pb-3 md:hidden" />
+          </Suspense>
         </header>
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
-        <footer className="border-t border-slate-200 py-6 pb-24 text-center text-xs text-slate-500 sm:pb-6">
-          © {APP_NAME}
-          {isAdmin && (
-            <Link href="/admin" className="ml-3 font-semibold text-brand underline">
-              Admin
-            </Link>
-          )}
-          {user && (
-            <form action={signOut} className="mt-2">
-              <button className="font-medium text-slate-600 underline hover:text-slate-900">
-                Log out
-              </button>
-            </form>
-          )}
+
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-5 md:pb-14 md:pt-8">
+          {children}
+        </main>
+
+        <footer className="hidden border-t border-slate-200/80 bg-white md:block">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-slate-500">
+            <div>
+              <p className="font-bold text-slate-900">{APP_NAME}</p>
+              <p className="mt-1">Every seller has a store. Find yours, chat, and buy.</p>
+            </div>
+            <nav aria-label="Footer" className="flex gap-6 font-medium">
+              <Link href="/search" className="hover:text-slate-900">
+                Browse
+              </Link>
+              <Link href="/sell" className="hover:text-slate-900">
+                Sell
+              </Link>
+              <Link href={user ? "/account" : "/login"} className="hover:text-slate-900">
+                {user ? "Account" : "Log in"}
+              </Link>
+            </nav>
+          </div>
         </footer>
+
+        <BottomNav {...counts} />
       </body>
     </html>
   );

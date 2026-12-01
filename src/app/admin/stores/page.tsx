@@ -81,16 +81,16 @@ export default async function AdminStores({ searchParams }: PageProps<"/admin/st
             return (
               <li key={store.id} className="card space-y-2 p-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Link href={`/s/${store.slug}`} className="font-semibold text-brand hover:underline">
+                  <Link href={`/s/${store.slug}`} className="link">
                     {store.name}
                   </Link>
                   {store.is_verified && (
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">
+                    <span className="chip bg-brand-50 text-brand-700">
                       Verified
                     </span>
                   )}
                   {suspended && (
-                    <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
+                    <span className="chip bg-red-50 text-red-700">
                       Suspended
                     </span>
                   )}
@@ -106,7 +106,7 @@ export default async function AdminStores({ searchParams }: PageProps<"/admin/st
                   {phone && (
                     <>
                       {" · "}
-                      <a href={`tel:${phone}`} className="text-brand hover:underline">
+                      <a href={`tel:${phone}`} className="link">
                         {phone}
                       </a>
                     </>

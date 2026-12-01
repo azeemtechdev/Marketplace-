@@ -65,7 +65,7 @@ export default async function AdminReports({ searchParams }: PageProps<"/admin/r
                     <div>
                       <dt className="inline text-slate-500">Store: </dt>
                       <dd className="inline">
-                        <Link href={`/s/${store.slug}`} className="text-brand hover:underline">
+                        <Link href={`/s/${store.slug}`} className="link">
                           {store.name}
                         </Link>
                         {store.status === "suspended" && " (suspended)"}
@@ -76,7 +76,7 @@ export default async function AdminReports({ searchParams }: PageProps<"/admin/r
                     <div>
                       <dt className="inline text-slate-500">Product: </dt>
                       <dd className="inline">
-                        <Link href={`/p/${report.product_id}`} className="text-brand hover:underline">
+                        <Link href={`/p/${report.product_id}`} className="link">
                           {product?.name ?? "View product"}
                         </Link>
                       </dd>

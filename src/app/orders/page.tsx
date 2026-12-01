@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ChevronRight, ImageOff, Package } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
+import { EmptyState } from "@/components/ui/bits";
 import { formatNaira, one } from "@/lib/config";
 import { orderDate, type OrderStatus } from "@/lib/orders";
 import { createClient } from "@/lib/supabase/server";
@@ -27,23 +29,36 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
   const { data: orders, error } = await supabase
     .from("orders")
     .select(
-      "id, order_no, status, total, created_at, stores(name), buyer:profiles!orders_buyer_id_fkey(full_name), order_items(product_name, quantity)",
+      "id, order_no, status, total, created_at, stores(name), buyer:profiles!orders_buyer_id_fkey(full_name), order_items(product_id, product_name, quantity)",
     )
     .eq(sales ? "seller_id" : "buyer_id", userId)
     .order("created_at", { ascending: false })
     .limit(100);
 
+  // Photos for the first product of each order.
+  const productIds = [
+    ...new Set(
+      (orders ?? [])
+        .map((order) => order.order_items?.[0]?.product_id)
+        .filter((id): id is string => !!id),
+    ),
+  ];
+  const { data: photos } = productIds.length
+    ? await supabase.from("products").select("id, images").in("id", productIds)
+    : { data: [] };
+  const photoOf = new Map((photos ?? []).map((row) => [row.id, row.images?.[0] as string | undefined]));
+
   const tab = (active: boolean) =>
-    `flex-1 rounded-lg px-3 py-2 text-center text-sm font-semibold ${
-      active ? "bg-brand text-white" : "text-slate-700 hover:bg-slate-100"
+    `flex-1 rounded-xl px-3 py-2.5 text-center text-sm font-bold transition ${
+      active ? "bg-white text-slate-900 shadow-card" : "text-slate-500 hover:text-slate-900"
     }`;
 
   return (
-    <div className="mx-auto max-w-xl space-y-4">
-      <h1 className="text-2xl font-bold">Orders</h1>
+    <div className="mx-auto max-w-2xl space-y-5">
+      <h1 className="page-title">Orders</h1>
 
       {store && (
-        <nav className="card flex gap-1 p-1" aria-label="Order type">
+        <nav className="flex gap-1 rounded-2xl bg-slate-100 p-1" aria-label="Order type">
           <Link href="/orders" className={tab(!sales)} aria-current={!sales ? "page" : undefined}>
             My purchases
           </Link>
@@ -58,51 +73,68 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
       )}
 
       {error ? (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
           Could not load your orders. Please try again.
         </p>
       ) : orders && orders.length > 0 ? (
         <ul className="space-y-3">
           {orders.map((order) => {
             const items = order.order_items ?? [];
+            const photo = photoOf.get(items[0]?.product_id ?? "");
             const summary = items
               .map((item) => `${item.quantity} × ${item.product_name}`)
               .join(", ");
             return (
               <li key={order.id}>
-                <Link href={`/orders/${order.id}`} className="card block p-4 hover:border-brand">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold">Order #{order.order_no}</span>
-                    <StatusBadge status={order.status as OrderStatus} />
-                  </div>
-                  <p className="mt-1 line-clamp-2 text-sm text-slate-700">{summary}</p>
-                  <p className="mt-1 flex items-center justify-between text-xs text-slate-500">
-                    <span>
-                      {sales
-                        ? `From ${one(order.buyer)?.full_name || "a customer"}`
-                        : (one(order.stores)?.name ?? "Store")}{" "}
-                      · {orderDate.format(new Date(order.created_at))}
+                <Link href={`/orders/${order.id}`} className="card card-hover flex items-center gap-3.5 p-3.5">
+                  <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100 text-slate-300">
+                    {photo ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={photo} alt="" className="h-full w-full object-cover" loading="lazy" />
+                    ) : (
+                      <ImageOff className="h-6 w-6" strokeWidth={1.5} aria-hidden />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <StatusBadge status={order.status as OrderStatus} />
+                      <span className="text-xs text-slate-400">#{order.order_no}</span>
                     </span>
-                    <span className="text-sm font-bold text-brand">{formatNaira(order.total)}</span>
-                  </p>
+                    <span className="mt-1.5 block truncate text-sm font-semibold">{summary}</span>
+                    <span className="mt-0.5 flex items-baseline justify-between gap-2">
+                      <span className="truncate text-xs text-slate-500">
+                        {sales
+                          ? one(order.buyer)?.full_name || "Customer"
+                          : (one(order.stores)?.name ?? "Store")}{" "}
+                        · {orderDate.format(new Date(order.created_at))}
+                      </span>
+                      <span className="shrink-0 font-extrabold tracking-tight">
+                        {formatNaira(order.total)}
+                      </span>
+                    </span>
+                  </span>
+                  <ChevronRight className="hidden h-5 w-5 shrink-0 text-slate-300 sm:block" aria-hidden />
                 </Link>
               </li>
             );
           })}
         </ul>
       ) : (
-        <div className="card p-6 text-center text-sm text-slate-600">
-          <p className="font-medium text-slate-800">
-            {sales ? "No customer orders yet." : "You have not ordered anything yet."}
-          </p>
+        <EmptyState
+          icon={<Package className="h-7 w-7" aria-hidden />}
+          title={sales ? "No customer orders yet" : "No orders yet"}
+        >
           {sales ? (
-            <p className="mt-1">Share your store link to bring in customers.</p>
+            <p>Share your store link to bring in customers.</p>
           ) : (
-            <Link href="/search" className="btn mt-3">
-              Browse the market
-            </Link>
+            <>
+              <p>When you order something, you can follow it here.</p>
+              <Link href="/search" className="btn mt-4">
+                Browse the market
+              </Link>
+            </>
           )}
-        </div>
+        </EmptyState>
       )}
     </div>
   );

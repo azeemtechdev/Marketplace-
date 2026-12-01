@@ -79,7 +79,7 @@ export default async function AdminCategories({ searchParams }: PageProps<"/admi
                     type="checkbox"
                     name="is_active"
                     defaultChecked={category.is_active}
-                    className="h-4 w-4 accent-teal-700"
+                    className="h-4 w-4 accent-[var(--color-brand-600)]"
                   />
                   Show this section in the market
                 </label>

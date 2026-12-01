@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Banknote, ChevronRight, EyeOff, Flag, Pencil, ShieldCheck, Truck } from "lucide-react";
 import { ChatButton } from "@/components/ChatButton";
-import { APP_NAME, formatNaira } from "@/lib/config";
+import { ProductCard, type ProductSummary } from "@/components/ProductCard";
+import { ProductGallery } from "@/components/ProductGallery";
+import { ShareButton } from "@/components/ShareButton";
+import { Avatar } from "@/components/ui/Avatar";
+import { Rating, SectionHeader, VerifiedBadge } from "@/components/ui/bits";
+import { APP_NAME, formatNaira, one, SITE_URL, UUID } from "@/lib/config";
 import { createClient, getUser } from "@/lib/supabase/server";
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function getProduct(id: string) {
   if (!UUID.test(id)) return null;
@@ -13,12 +17,12 @@ async function getProduct(id: string) {
   const { data } = await supabase
     .from("products")
     .select(
-      "id, name, description, price, condition, stock, images, is_active, stores(id, owner_id, name, slug, is_verified, state, city, rating_avg, rating_count)",
+      "id, name, description, price, condition, stock, images, is_active, stores(id, owner_id, name, slug, logo_url, is_verified, state, city, rating_avg, rating_count, categories(name, slug))",
     )
     .eq("id", id)
     .maybeSingle();
   if (!data) return null;
-  const store = Array.isArray(data.stores) ? data.stores[0] : data.stores;
+  const store = one(data.stores);
   return store ? { ...data, store } : null;
 }
 
@@ -43,127 +47,186 @@ export default async function ProductPage({ params }: PageProps<"/p/[id]">) {
   if (!product) notFound();
 
   const { store } = product;
+  const supabase = await createClient();
+  const { data: more } = await supabase
+    .from("products")
+    .select("id, name, price, condition, stock, images")
+    .eq("store_id", store.id)
+    .eq("is_active", true)
+    .neq("id", product.id)
+    .order("created_at", { ascending: false })
+    .limit(5);
+
   const images = (product.images ?? []) as string[];
+  const category = one(store.categories);
   const isOwner = user?.id === store.owner_id;
-  const registerHref = `/register?ref=${store.slug}&next=${encodeURIComponent(`/p/${product.id}`)}`;
+  const here = `/p/${product.id}`;
+  const canOrder = product.is_active && product.stock > 0;
+  const checkout = `/checkout?product=${product.id}`;
+  const registerHref = `/register?ref=${store.slug}&next=${encodeURIComponent(canOrder ? checkout : here)}`;
+  const place = [store.city, store.state].filter(Boolean).join(", ");
+
+  /** The main buttons; shown beside the photos on computers and pinned to the bottom on phones. */
+  const actions = (compact: boolean) =>
+    isOwner ? (
+      <Link href={`/sell/products/${product.id}`} className={`btn-outline ${compact ? "flex-1" : "btn-lg w-full"}`}>
+        <Pencil className="h-[18px] w-[18px]" aria-hidden />
+        Edit product
+      </Link>
+    ) : user ? (
+      <>
+        <ChatButton
+          storeId={store.id}
+          productId={product.id}
+          back={here}
+          label={compact && canOrder ? "Chat" : "Chat with seller"}
+          outline={canOrder}
+          className={compact ? "w-full" : "btn-lg w-full"}
+          formClassName={canOrder && compact ? "" : "flex-1"}
+        />
+        {canOrder && (
+          <Link href={checkout} className={`btn flex-1 ${compact ? "" : "btn-lg"}`}>
+            Order now
+          </Link>
+        )}
+      </>
+    ) : (
+      <Link href={registerHref} className={`btn flex-1 ${compact ? "" : "btn-lg"}`}>
+        {canOrder ? "Sign up to order" : "Sign up to chat with seller"}
+      </Link>
+    );
 
   return (
-    <div className="space-y-4">
-      <Link href={`/s/${store.slug}`} className="text-sm text-brand hover:underline">
-        ← {store.name}
-      </Link>
+    <div className="flex flex-col gap-10 pb-4">
+      <nav aria-label="Breadcrumb" className="-mb-6 flex items-center gap-1 overflow-hidden text-sm text-slate-500">
+        <Link href="/" className="shrink-0 hover:text-slate-900">
+          Market
+        </Link>
+        {category && (
+          <>
+            <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <Link href={`/market/${category.slug}`} className="shrink-0 hover:text-slate-900">
+              {category.name}
+            </Link>
+          </>
+        )}
+        <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        <Link href={`/s/${store.slug}`} className="truncate hover:text-slate-900">
+          {store.name}
+        </Link>
+      </nav>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <section aria-label="Photos">
-          {images.length > 0 ? (
-            <ul className="flex snap-x snap-mandatory gap-2 overflow-x-auto rounded-xl">
-              {images.map((url, index) => (
-                <li
-                  key={url}
-                  className={`aspect-square shrink-0 snap-center overflow-hidden rounded-xl bg-slate-100 ${
-                    images.length > 1 ? "w-[88%]" : "w-full"
-                  }`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={url}
-                    alt={index === 0 ? product.name : `${product.name}, photo ${index + 1}`}
-                    className="h-full w-full object-cover"
-                    loading={index === 0 ? "eager" : "lazy"}
-                  />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="flex aspect-square items-center justify-center rounded-xl bg-slate-100 text-sm text-slate-500">
-              No photo yet
-            </div>
-          )}
-          {images.length > 1 && (
-            <p className="mt-1 text-center text-xs text-slate-500">
-              Swipe to see {images.length} photos
-            </p>
-          )}
-        </section>
+      <div className="grid gap-6 md:grid-cols-2 md:gap-10">
+        <div className="md:sticky md:top-24 md:self-start">
+          <ProductGallery images={images} name={product.name} />
+        </div>
 
-        <section className="space-y-4">
+        <section className="space-y-5">
           <div>
-            <h1 className="text-2xl font-bold">{product.name}</h1>
-            <p className="mt-1 text-2xl font-bold text-brand">{formatNaira(product.price)}</p>
-            <p className="mt-1 text-sm text-slate-600">
-              {product.condition === "used" ? "Used" : "New"} ·{" "}
-              {product.stock > 0 ? `${product.stock} in stock` : "Out of stock"}
+            <div className="flex flex-wrap gap-1.5">
+              <span className="chip bg-slate-100 text-slate-700">
+                {product.condition === "used" ? "Used" : "Brand new"}
+              </span>
+              {product.stock === 0 ? (
+                <span className="chip bg-red-50 text-red-700">Sold out</span>
+              ) : product.stock <= 3 ? (
+                <span className="chip bg-gold-100 text-amber-900">Only {product.stock} left</span>
+              ) : (
+                <span className="chip bg-brand-50 text-brand-700">In stock</span>
+              )}
+            </div>
+            <h1 className="mt-3 text-2xl font-extrabold leading-tight sm:text-[28px]">{product.name}</h1>
+            <p className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
+              {formatNaira(product.price)}
             </p>
             {!product.is_active && (
-              <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <p className="mt-3 flex items-center gap-2 rounded-xl bg-gold-100 px-3.5 py-2.5 text-sm font-medium text-amber-900">
+                <EyeOff className="h-4 w-4" aria-hidden />
                 This product is hidden from buyers.
               </p>
             )}
           </div>
 
-          <div>
-            {isOwner ? (
-              <Link href={`/sell/products/${product.id}`} className="btn-outline">
-                Edit product
-              </Link>
-            ) : user ? (
-              <div className="flex flex-wrap gap-2">
-                {product.is_active && product.stock > 0 && (
-                  <Link href={`/checkout?product=${product.id}`} className="btn">
-                    Order now
-                  </Link>
-                )}
-                <ChatButton
-                  storeId={store.id}
-                  productId={product.id}
-                  back={`/p/${product.id}`}
-                  label="Chat with seller"
-                  outline
-                />
-              </div>
-            ) : (
-              <Link href={registerHref} className="btn">
-                Register to chat and buy
-              </Link>
-            )}
-          </div>
+          <div className="hidden gap-3 md:flex">{actions(false)}</div>
 
-          <Link href={`/s/${store.slug}`} className="card block p-4 hover:border-brand">
-            <p className="text-xs text-slate-500">Sold by</p>
-            <p className="flex items-center gap-2 font-semibold">
-              {store.name}
-              {store.is_verified && (
-                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">
-                  Verified
+          <ul className="card divide-y divide-slate-100 text-sm">
+            {[
+              [Banknote, "Pay on delivery or by transfer", "You pay the seller directly."],
+              [Truck, "Delivery agreed with the seller", place ? `Ships from ${place}.` : "Ask the seller in chat."],
+              [ShieldCheck, "Keep it in the app", "Chat and order here so there is a record."],
+            ].map(([Icon, title, text]) => (
+              <li key={title as string} className="flex items-center gap-3 px-4 py-3">
+                <Icon className="h-5 w-5 shrink-0 text-brand-600" aria-hidden />
+                <span>
+                  <span className="block font-semibold text-slate-900">{title as string}</span>
+                  <span className="block text-[13px] text-slate-500">{text as string}</span>
                 </span>
-              )}
-            </p>
-            <p className="text-xs text-slate-500">
-              {[store.city, store.state].filter(Boolean).join(", ") || "Nigeria"}
-              {store.rating_count > 0 &&
-                ` · ★ ${Number(store.rating_avg).toFixed(1)} (${store.rating_count})`}
-            </p>
+              </li>
+            ))}
+          </ul>
+
+          <Link href={`/s/${store.slug}`} className="card card-hover flex items-center gap-3 p-4">
+            <Avatar name={store.name} src={store.logo_url} square className="h-12 w-12 text-lg" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs font-medium text-slate-500">Sold by</span>
+              <span className="flex items-center gap-1.5 font-bold">
+                <span className="truncate">{store.name}</span>
+                {store.is_verified && <VerifiedBadge label={false} />}
+              </span>
+              <span className="flex items-center gap-3 text-xs text-slate-500">
+                <Rating value={store.rating_avg} count={store.rating_count} />
+                {place}
+              </span>
+            </span>
+            <span className="link shrink-0 text-sm">Visit store</span>
           </Link>
 
           {product.description && (
             <div>
-              <h2 className="font-semibold">Description</h2>
-              <p className="mt-1 whitespace-pre-line text-sm text-slate-700">
+              <h2 className="text-base font-bold">About this product</h2>
+              <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-slate-700">
                 {product.description}
               </p>
             </div>
           )}
-          {!isOwner && (
-            <p className="text-xs text-slate-500">
+
+          <div className="flex items-center gap-5 text-xs font-medium text-slate-400">
+            <ShareButton
+              url={`${SITE_URL}${here}`}
+              title={product.name}
+              className="inline-flex items-center gap-1.5 hover:text-slate-700"
+            />
+            {!isOwner && (
               <Link
-                href={`/report?product=${product.id}&next=${encodeURIComponent(`/p/${product.id}`)}`}
-                className="hover:underline"
+                href={`/report?product=${product.id}&next=${encodeURIComponent(here)}`}
+                className="inline-flex items-center gap-1.5 hover:text-slate-700"
               >
+                <Flag className="h-3.5 w-3.5" aria-hidden />
                 Report this product
               </Link>
-            </p>
-          )}
+            )}
+          </div>
         </section>
+      </div>
+
+      {more && more.length > 0 && (
+        <section>
+          <SectionHeader title={`More from ${store.name}`} href={`/s/${store.slug}`} linkLabel="Visit store" />
+          <ul className="rail lg:grid lg:grid-cols-5 lg:gap-4 lg:overflow-visible">
+            {(more as ProductSummary[]).map((item) => (
+              <li key={item.id} className="w-[44%] shrink-0 snap-start sm:w-[30%] lg:w-auto">
+                <ProductCard product={item} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* pinned buy bar on phones */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/80 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-bar backdrop-blur md:hidden">
+        <div className="flex items-center gap-2">
+          {actions(true)}
+        </div>
       </div>
     </div>
   );

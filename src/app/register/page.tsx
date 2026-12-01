@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AuthShell } from "@/components/AuthShell";
 import { Notice } from "@/components/Notice";
+import { Avatar } from "@/components/ui/Avatar";
+import { createClient } from "@/lib/supabase/server";
 import { signUp } from "../actions";
 
 export const metadata: Metadata = { title: "Create an account" };
@@ -11,16 +14,26 @@ export default async function RegisterPage({ searchParams }: PageProps<"/registe
   const { error, ref, next } = (await searchParams) as Record<string, string>;
   const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
 
+  const supabase = await createClient();
+  const { data: store } = ref
+    ? await supabase.from("stores").select("name, logo_url").eq("slug", ref.toLowerCase()).maybeSingle()
+    : { data: null };
+
   return (
-    <div className="card mx-auto max-w-sm space-y-4 p-6">
-      <div>
-        <h1 className="text-xl font-bold">Create an account</h1>
-        <p className="text-sm text-slate-600">
-          One account lets you buy, and open a store whenever you are ready.
+    <AuthShell
+      title="Create your account"
+      subtitle="One account lets you buy, and open a store whenever you are ready."
+    >
+      {store && (
+        <p className="flex items-center gap-3 rounded-xl bg-brand-50 px-3.5 py-3 text-sm text-brand-900">
+          <Avatar name={store.name} src={store.logo_url} square className="h-9 w-9 text-sm" />
+          <span>
+            You are joining to shop at <strong>{store.name}</strong>
+          </span>
         </p>
-      </div>
+      )}
       <Notice error={error} />
-      <form action={signUp} className="space-y-3">
+      <form action={signUp} className="space-y-4">
         <input type="hidden" name="ref" value={ref ?? ""} />
         <input type="hidden" name="next" value={next ?? ""} />
         <label className="label">
@@ -40,7 +53,14 @@ export default async function RegisterPage({ searchParams }: PageProps<"/registe
         </label>
         <label className="label">
           Email
-          <input className="input" type="email" name="email" autoComplete="email" required />
+          <input
+            className="input"
+            type="email"
+            name="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            required
+          />
         </label>
         <label className="label">
           Password
@@ -52,18 +72,16 @@ export default async function RegisterPage({ searchParams }: PageProps<"/registe
             minLength={8}
             required
           />
-          <span className="mt-1 block text-xs font-normal text-slate-500">
-            At least 8 characters.
-          </span>
+          <span className="hint">At least 8 characters.</span>
         </label>
-        <button className="btn w-full">Create account</button>
+        <button className="btn btn-lg w-full">Create account</button>
       </form>
       <p className="text-center text-sm text-slate-600">
         Already registered?{" "}
-        <Link href={loginHref} className="font-medium text-brand hover:underline">
+        <Link href={loginHref} className="link">
           Log in
         </Link>
       </p>
-    </div>
+    </AuthShell>
   );
 }

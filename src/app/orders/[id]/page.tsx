@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import {
+  Banknote, ChevronLeft, ClipboardCheck, MapPin, MessageCircle, PackageCheck, Phone, Star,
+  StickyNote, ThumbsUp, Truck, User,
+} from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { ChatButton } from "@/components/ChatButton";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Notice } from "@/components/Notice";
 import { StatusBadge } from "@/components/StatusBadge";
+import { Stars } from "@/components/ui/bits";
 import { formatNaira, one, UUID } from "@/lib/config";
 import { orderDate, PAYMENT_METHODS, type OrderStatus } from "@/lib/orders";
 import { createClient } from "@/lib/supabase/server";
@@ -13,7 +18,8 @@ import { setOrderStatus, submitReview } from "../actions";
 export const metadata: Metadata = { title: "Order" };
 
 const STEPS: OrderStatus[] = ["pending", "confirmed", "out_for_delivery", "delivered"];
-const STEP_LABELS = ["Order placed", "Seller confirmed", "On the way", "Delivered"];
+const STEP_LABELS = ["Placed", "Confirmed", "On the way", "Delivered"];
+const STEP_ICONS = [ClipboardCheck, ThumbsUp, Truck, PackageCheck];
 
 function StatusForm({
   orderId,
@@ -98,12 +104,13 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
       };
 
   return (
-    <div className="mx-auto max-w-xl space-y-4">
+    <div className="mx-auto max-w-2xl space-y-4">
       <Link
         href={isAdminOnly ? "/admin/orders" : iAmSeller ? "/orders?view=sales" : "/orders"}
-        className="text-sm text-brand hover:underline"
+        className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-slate-900"
       >
-        ← All orders
+        <ChevronLeft className="h-4 w-4" aria-hidden />
+        All orders
       </Link>
       {placed && <Notice message="Order placed. The seller has been notified in their orders list." />}
       {reviewed && <Notice message="Thank you. Your review has been posted." />}
@@ -111,7 +118,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
 
       <section className="card space-y-3 p-5">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="text-xl font-bold">Order #{order.order_no}</h1>
+          <h1 className="text-2xl font-extrabold">Order #{order.order_no}</h1>
           <StatusBadge status={status} />
         </div>
         <p className="text-xs text-slate-500">
@@ -119,7 +126,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
           {iAmBuyer && store && (
             <>
               {" · "}
-              <Link href={`/s/${store.slug}`} className="text-brand hover:underline">
+              <Link href={`/s/${store.slug}`} className="link">
                 {store.name}
               </Link>
             </>
@@ -127,7 +134,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
         </p>
 
         {status === "cancelled" ? (
-          <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700">
+          <p className="rounded-xl bg-slate-100 px-3.5 py-3 text-sm font-medium text-slate-700">
             This order was cancelled
             {order.cancelled_by === userId
               ? " by you"
@@ -141,23 +148,49 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
             .
           </p>
         ) : (
-          <ol className="grid grid-cols-4 gap-1 text-center text-[11px]">
-            {STEP_LABELS.map((label, index) => (
-              <li key={label} aria-current={index === step ? "step" : undefined}>
-                <span
-                  className={`mx-auto mb-1 block h-2 rounded-full ${
-                    index <= step ? "bg-brand" : "bg-slate-200"
-                  }`}
-                />
-                <span className={index <= step ? "font-semibold text-slate-900" : "text-slate-500"}>
-                  {label}
-                </span>
-              </li>
-            ))}
+          <ol className="grid grid-cols-4 pt-1">
+            {STEP_LABELS.map((label, index) => {
+              const reached = index <= step;
+              const Icon = STEP_ICONS[index];
+              return (
+                <li
+                  key={label}
+                  aria-current={index === step ? "step" : undefined}
+                  className="relative flex flex-col items-center gap-1.5 text-center"
+                >
+                  {index > 0 && (
+                    <span
+                      aria-hidden
+                      className={`absolute right-1/2 top-[18px] h-0.5 w-full -translate-y-1/2 ${
+                        reached ? "bg-brand-600" : "bg-slate-200"
+                      }`}
+                    />
+                  )}
+                  <span
+                    className={`relative flex h-9 w-9 items-center justify-center rounded-full ring-4 ring-white ${
+                      reached ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-400"
+                    }`}
+                  >
+                    <Icon className="h-[18px] w-[18px]" aria-hidden />
+                  </span>
+                  <span
+                    className={`px-0.5 text-[11px] leading-tight sm:text-xs ${
+                      reached ? "font-bold text-slate-900" : "font-medium text-slate-400"
+                    }`}
+                  >
+                    {label}
+                  </span>
+                </li>
+              );
+            })}
           </ol>
         )}
 
-        {whatNext[status] && <p className="text-sm text-slate-700">{whatNext[status]}</p>}
+        {whatNext[status] && (
+          <p className="rounded-xl bg-slate-50 px-3.5 py-3 text-sm font-medium text-slate-700">
+            {whatNext[status]}
+          </p>
+        )}
 
         <div className="flex flex-wrap gap-2">
           {iAmSeller && status === "pending" && (
@@ -193,9 +226,10 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
               question="Cancel this order? This cannot be undone."
             />
           )}
-          {iAmBuyer && <ChatButton storeId={order.store_id} back={`/orders/${id}`} />}
+          {iAmBuyer && <ChatButton storeId={order.store_id} back={`/orders/${id}`} outline />}
           {iAmSeller && chat && (
             <Link href={`/messages/${chat.id}`} className="btn-outline">
+              <MessageCircle className="h-[18px] w-[18px]" aria-hidden />
               Chat with customer
             </Link>
           )}
@@ -203,14 +237,14 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
       </section>
 
       <section className="card p-5">
-        <h2 className="font-semibold">Items</h2>
+        <h2 className="font-bold">Items</h2>
         <ul className="mt-2 divide-y divide-slate-100 text-sm">
           {(order.order_items ?? []).map((item) => (
             <li key={item.id} className="flex justify-between gap-3 py-2">
               <span>
                 {item.quantity} ×{" "}
                 {item.product_id ? (
-                  <Link href={`/p/${item.product_id}`} className="text-brand hover:underline">
+                  <Link href={`/p/${item.product_id}`} className="link">
                     {item.product_name}
                   </Link>
                 ) : (
@@ -220,50 +254,81 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
                   {formatNaira(item.unit_price)} each
                 </span>
               </span>
-              <span className="font-medium">
+              <span className="font-bold">
                 {formatNaira(Number(item.unit_price) * item.quantity)}
               </span>
             </li>
           ))}
         </ul>
-        <p className="mt-2 flex justify-between border-t border-slate-200 pt-3 font-bold">
-          <span>Total</span>
-          <span className="text-brand">{formatNaira(order.total)}</span>
+        <p className="mt-2 flex items-baseline justify-between border-t border-slate-100 pt-3">
+          <span className="font-bold">Total</span>
+          <span className="text-2xl font-extrabold tracking-tight">{formatNaira(order.total)}</span>
         </p>
         <p className="mt-1 text-xs text-slate-500">
           Delivery fee is not included; it is agreed with the seller.
         </p>
       </section>
 
-      <section className="card space-y-1 p-5 text-sm">
-        <h2 className="font-semibold">Delivery and payment</h2>
-        {!iAmBuyer && <p>Customer: {one(order.buyer)?.full_name || "Customer"}</p>}
-        <p>
-          {order.delivery_address}, {order.delivery_city}, {order.delivery_state}
-        </p>
-        <p>
-          Phone:{" "}
-          <a href={`tel:${order.phone}`} className="text-brand hover:underline">
-            {order.phone}
-          </a>
-        </p>
-        <p>
-          Payment:{" "}
-          {PAYMENT_METHODS[order.payment_method as keyof typeof PAYMENT_METHODS] ??
-            order.payment_method}
-        </p>
-        {order.note && <p className="whitespace-pre-line text-slate-600">Note: {order.note}</p>}
+      <section className="card p-5">
+        <h2 className="font-bold">Delivery and payment</h2>
+        <dl className="mt-3 space-y-3 text-sm">
+          {!iAmBuyer && (
+            <div className="flex gap-3">
+              <User className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+              <div>
+                <dt className="sr-only">Customer</dt>
+                <dd className="font-semibold">{one(order.buyer)?.full_name || "Customer"}</dd>
+              </div>
+            </div>
+          )}
+          <div className="flex gap-3">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+            <div>
+              <dt className="sr-only">Address</dt>
+              <dd>
+                {order.delivery_address}, {order.delivery_city}, {order.delivery_state}
+              </dd>
+            </div>
+          </div>
+          <div className="flex gap-3">
+            <Phone className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+            <div>
+              <dt className="sr-only">Phone</dt>
+              <dd>
+                <a href={`tel:${order.phone}`} className="link">
+                  {order.phone}
+                </a>
+              </dd>
+            </div>
+          </div>
+          <div className="flex gap-3">
+            <Banknote className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+            <div>
+              <dt className="sr-only">Payment</dt>
+              <dd>
+                {PAYMENT_METHODS[order.payment_method as keyof typeof PAYMENT_METHODS] ??
+                  order.payment_method}
+              </dd>
+            </div>
+          </div>
+          {order.note && (
+            <div className="flex gap-3">
+              <StickyNote className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+              <div>
+                <dt className="sr-only">Note</dt>
+                <dd className="whitespace-pre-line text-slate-600">{order.note}</dd>
+              </div>
+            </div>
+          )}
+        </dl>
       </section>
 
       {status === "delivered" && (review || iAmBuyer) && (
         <section className="card p-5">
-          <h2 className="font-semibold">{review ? "Review" : "Rate this store"}</h2>
+          <h2 className="font-bold">{review ? "Review" : "Rate this store"}</h2>
           {review ? (
             <div className="mt-2 text-sm">
-              <p className="text-amber-500" aria-label={`${review.rating} out of 5 stars`}>
-                {"★".repeat(review.rating)}
-                <span className="text-slate-300">{"★".repeat(5 - review.rating)}</span>
-              </p>
+              <Stars value={review.rating} size="h-5 w-5" />
               {review.comment && (
                 <p className="mt-1 whitespace-pre-line text-slate-700">{review.comment}</p>
               )}
@@ -273,23 +338,19 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
               <input type="hidden" name="order_id" value={id} />
               <fieldset>
                 <legend className="label">Your rating</legend>
-                <div className="mt-1 flex flex-wrap gap-2">
-                  {[5, 4, 3, 2, 1].map((value) => (
+                <div className="mt-2 grid grid-cols-5 gap-2">
+                  {[1, 2, 3, 4, 5].map((value) => (
                     <label
                       key={value}
-                      className="flex cursor-pointer items-center gap-1 rounded-lg border border-slate-300 px-3 py-2 text-sm has-checked:border-brand has-checked:bg-teal-50"
+                      className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-slate-200 py-2.5 text-sm font-bold transition has-checked:border-gold-500 has-checked:bg-gold-100"
                     >
-                      <input
-                        type="radio"
-                        name="rating"
-                        value={value}
-                        required
-                        className="accent-teal-700"
-                      />
-                      {value} <span className="text-amber-500">★</span>
+                      <input type="radio" name="rating" value={value} required className="sr-only" />
+                      <Star className="h-5 w-5 fill-gold-400 text-gold-400" aria-hidden />
+                      {value}
                     </label>
                   ))}
                 </div>
+                <p className="hint">1 is poor, 5 is excellent.</p>
               </fieldset>
               <label className="label">
                 Tell other buyers about it (optional)
@@ -302,9 +363,9 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
       )}
 
       {iAmBuyer && (
-        <p className="text-center text-xs text-slate-500">
+        <p className="text-center text-xs text-slate-400">
           Problem with this seller?{" "}
-          <Link href={`/report?store=${order.store_id}`} className="text-brand hover:underline">
+          <Link href={`/report?store=${order.store_id}&next=${encodeURIComponent(`/orders/${id}`)}`} className="font-semibold underline hover:text-slate-700">
             Report the store
           </Link>
         </p>

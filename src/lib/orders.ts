@@ -5,12 +5,12 @@ export type OrderStatus =
   | "delivered"
   | "cancelled";
 
-export const ORDER_STATUS: Record<OrderStatus, { label: string; badge: string }> = {
-  pending: { label: "Waiting for seller", badge: "bg-amber-100 text-amber-900" },
-  confirmed: { label: "Confirmed", badge: "bg-sky-100 text-sky-900" },
-  out_for_delivery: { label: "On the way", badge: "bg-indigo-100 text-indigo-900" },
-  delivered: { label: "Delivered", badge: "bg-emerald-100 text-emerald-900" },
-  cancelled: { label: "Cancelled", badge: "bg-slate-200 text-slate-700" },
+export const ORDER_STATUS: Record<OrderStatus, { label: string; badge: string; dot: string }> = {
+  pending: { label: "Waiting for seller", badge: "bg-gold-100 text-amber-900", dot: "bg-gold-500" },
+  confirmed: { label: "Confirmed", badge: "bg-sky-50 text-sky-800", dot: "bg-sky-500" },
+  out_for_delivery: { label: "On the way", badge: "bg-violet-50 text-violet-800", dot: "bg-violet-500" },
+  delivered: { label: "Delivered", badge: "bg-brand-50 text-brand-800", dot: "bg-brand-500" },
+  cancelled: { label: "Cancelled", badge: "bg-slate-100 text-slate-600", dot: "bg-slate-400" },
 };
 
 export const PAYMENT_METHODS = {

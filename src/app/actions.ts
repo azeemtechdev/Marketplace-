@@ -121,3 +121,23 @@ export async function openStore(form: FormData) {
   revalidatePath("/", "layout");
   redirect("/sell?opened=1");
 }
+
+export async function updateProfile(form: FormData) {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) redirect("/login?next=/account");
+
+  const fullName = text(form, "full_name");
+  const phone = text(form, "phone");
+  const back = (params: Record<string, string>) => redirect(withParams("/account", params));
+  if (fullName.length < 2 || fullName.length > 80) back({ error: "Please enter your full name." });
+  if (phone && !/^\+?[0-9 ]{10,15}$/.test(phone)) back({ error: "Please enter a valid phone number." });
+
+  const [profile, contact] = await Promise.all([
+    supabase.from("profiles").update({ full_name: fullName }).eq("id", auth.user.id),
+    supabase.from("profile_private").update({ phone: phone || null }).eq("id", auth.user.id),
+  ]);
+  if (profile.error || contact.error) back({ error: "We could not save your details. Please try again." });
+  revalidatePath("/", "layout");
+  back({ message: "Your details have been saved." });
+}

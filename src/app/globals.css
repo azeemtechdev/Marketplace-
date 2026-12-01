@@ -1,30 +1,165 @@
 @import "tailwindcss";
 
+/* ------------------------------------------------------------------
+   Design tokens. Change the brand colour here and it changes everywhere.
+   ------------------------------------------------------------------ */
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --color-brand: #0f766e;
-  --color-brand-dark: #115e59;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  /* Brand: deep market green */
+  --color-brand-50: #eef7f3;
+  --color-brand-100: #d8eee4;
+  --color-brand-200: #b3dcc9;
+  --color-brand-300: #82c3a8;
+  --color-brand-400: #4ea584;
+  --color-brand-500: #2b8968;
+  --color-brand-600: #186e52;
+  --color-brand-700: #145943;
+  --color-brand-800: #124737;
+  --color-brand-900: #0d3528;
+  --color-brand-950: #071f18;
+  --color-brand: var(--color-brand-600);
+  --color-brand-dark: var(--color-brand-700);
+
+  /* Accent: warm gold, used sparingly */
+  --color-gold-100: #fdf0cf;
+  --color-gold-300: #f8d27a;
+  --color-gold-400: #f4bd43;
+  --color-gold-500: #e9a519;
+
+  /* Warm neutrals (replace Tailwind's cool slate) */
+  --color-slate-50: #f8f7f4;
+  --color-slate-100: #f1f0ec;
+  --color-slate-200: #e6e4de;
+  --color-slate-300: #d3d0c8;
+  --color-slate-400: #a3a099;
+  --color-slate-500: #77756f;
+  --color-slate-600: #5a5852;
+  --color-slate-700: #403f3a;
+  --color-slate-800: #2a2926;
+  --color-slate-900: #171715;
+
+  --color-canvas: #faf9f6;
+  --shadow-card: 0 1px 2px rgb(23 23 21 / 0.04), 0 1px 1px rgb(23 23 21 / 0.02);
+  --shadow-lift: 0 2px 4px rgb(23 23 21 / 0.04), 0 12px 28px -12px rgb(23 23 21 / 0.18);
+  --shadow-bar: 0 -6px 24px -12px rgb(23 23 21 / 0.18);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
 }
 
 body {
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--color-canvas);
+  color: var(--color-slate-900);
+  font-feature-settings: "ss01", "cv11";
+}
+
+::selection {
+  background: var(--color-brand-100);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+
+h1, h2, h3 {
+  letter-spacing: -0.02em;
 }
 
 @layer components {
+  /* ---------- buttons ---------- */
+  .btn,
+  .btn-outline,
+  .btn-ghost,
+  .btn-gold {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold whitespace-nowrap transition duration-150 select-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60;
+  }
   .btn {
-    @apply inline-flex items-center justify-center rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark;
+    @apply bg-brand-600 text-white shadow-[0_1px_0_rgb(255_255_255/0.15)_inset,0_1px_2px_rgb(13_53_40/0.3)] hover:bg-brand-700;
   }
   .btn-outline {
-    @apply inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50;
+    @apply border border-slate-200 bg-white text-slate-900 shadow-card hover:border-slate-300 hover:bg-slate-50;
   }
+  .btn-ghost {
+    @apply text-slate-700 hover:bg-slate-100;
+  }
+  .btn-gold {
+    @apply bg-gold-400 text-brand-950 hover:bg-gold-300;
+  }
+  .btn-lg {
+    @apply min-h-13 rounded-2xl px-6 text-base;
+  }
+  .btn-sm {
+    @apply min-h-9 rounded-lg px-3 py-1.5 text-[13px];
+  }
+
+  /* ---------- forms ---------- */
   .input {
-    @apply mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base outline-none focus:border-brand focus:ring-1 focus:ring-brand;
+    @apply mt-1.5 block min-h-12 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base font-normal text-slate-900 shadow-card outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-100;
+  }
+  select.input {
+    @apply appearance-none bg-[url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2020%2020'%20fill='none'%20stroke='%2377756f'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='m6%208%204%204%204-4'/%3E%3C/svg%3E")] bg-[length:1.25rem] bg-[right_0.75rem_center] bg-no-repeat pr-10;
   }
   .label {
-    @apply block text-sm font-medium text-slate-700;
+    @apply block text-sm font-semibold text-slate-800;
   }
+  .hint {
+    @apply mt-1.5 block text-xs font-normal text-slate-500;
+  }
+
+  /* ---------- surfaces ---------- */
   .card {
-    @apply rounded-xl border border-slate-200 bg-white;
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-card;
+  }
+  .card-hover {
+    @apply transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-lift;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold;
+  }
+  .pill {
+    @apply inline-flex min-h-9 items-center rounded-full border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 transition hover:border-slate-300;
+  }
+  .pill-active {
+    @apply border-brand-600 bg-brand-600 text-white hover:border-brand-600;
+  }
+  .section-title {
+    @apply text-lg font-bold text-slate-900 sm:text-xl;
+  }
+  .page-title {
+    @apply text-2xl font-extrabold text-slate-900 sm:text-3xl;
+  }
+  .link {
+    @apply font-semibold text-brand-700 underline-offset-4 hover:underline;
+  }
+
+  /* horizontal rails that scroll with a finger, without a scrollbar */
+  .rail {
+    @apply -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 sm:mx-0 sm:scroll-px-0 sm:px-0;
+    scrollbar-width: none;
+  }
+  .rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-xl bg-slate-200/70;
+  }
+}
+
+/* Soft pattern used on dark green panels */
+.pattern-dots {
+  background-image: radial-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

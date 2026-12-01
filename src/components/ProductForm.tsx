@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
+import { ImagePlus, Trash2, X } from "lucide-react";
 import { imageExtension, shrinkImage } from "@/lib/images";
 import { createClient } from "@/lib/supabase/client";
 import { deleteProduct, saveProduct } from "@/app/sell/products/actions";
@@ -128,31 +129,35 @@ export function ProductForm({
   }
 
   return (
-    <form action={submit} className="space-y-4">
+    <form action={submit} className="space-y-5">
       {product && <input type="hidden" name="id" value={product.id} />}
       <Notice error={error} />
 
-      <fieldset>
-        <legend className="label">Photos (up to {MAX_IMAGES})</legend>
-        <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
+      <fieldset className="card p-5">
+        <legend className="sr-only">Photos</legend>
+        <p className="label">Photos</p>
+        <p className="hint !mt-0.5">
+          Up to {MAX_IMAGES}. Clear photos in good light sell faster. The first one is the cover.
+        </p>
+        <ul className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-4">
           {photos.map((photo, index) => (
             <li
               key={photo.key}
-              className="relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-slate-100"
+              className="relative aspect-square overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={photo.url} alt="" className="h-full w-full object-cover" />
               {index === 0 ? (
-                <span className="absolute bottom-1 left-1 rounded bg-brand px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                  Main photo
+                <span className="absolute bottom-1.5 left-1.5 rounded-md bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  Cover
                 </span>
               ) : (
                 <button
                   type="button"
                   onClick={() => makeMain(photo.key)}
-                  className="absolute bottom-1 left-1 rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-slate-800"
+                  className="absolute bottom-1.5 left-1.5 rounded-md bg-white/95 px-1.5 py-0.5 text-[10px] font-bold text-slate-800 shadow-card"
                 >
-                  Make main
+                  Make cover
                 </button>
               )}
               <button
@@ -161,18 +166,16 @@ export function ProductForm({
                   setPhotos((current) => current.filter((item) => item.key !== photo.key))
                 }
                 aria-label="Remove photo"
-                className="absolute right-1 top-1 h-6 w-6 rounded-full bg-black/60 text-sm leading-none text-white"
+                className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/70 text-white backdrop-blur"
               >
-                ×
+                <X className="h-3.5 w-3.5" aria-hidden />
               </button>
             </li>
           ))}
           {photos.length < MAX_IMAGES && (
             <li>
-              <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white text-center text-xs text-slate-600 hover:border-brand">
-                <span className="text-2xl leading-none" aria-hidden>
-                  +
-                </span>
+              <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-center text-xs font-semibold text-slate-600 transition hover:border-brand-500 hover:bg-brand-50 hover:text-brand-700">
+                <ImagePlus className="h-6 w-6" strokeWidth={1.75} aria-hidden />
                 Add photo
                 <input
                   ref={fileInput}
@@ -188,80 +191,82 @@ export function ProductForm({
         </ul>
       </fieldset>
 
+      <div className="card space-y-4 p-5">
       <label className="label">
-        Product name
-        <input
-          className="input"
-          name="name"
-          required
-          minLength={2}
-          maxLength={120}
-          defaultValue={product?.name}
-        />
-      </label>
+          Product name
+          <input
+            className="input"
+            name="name"
+            required
+            minLength={2}
+            maxLength={120}
+            defaultValue={product?.name}
+          />
+        </label>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="label">
+            Price (₦)
+            <input
+              className="input"
+              name="price"
+              inputMode="decimal"
+              pattern="[0-9, ]+(\.[0-9]{1,2})?"
+              title="Numbers only, for example 250000"
+              placeholder="250000"
+              required
+              defaultValue={product ? Number(product.price) : undefined}
+            />
+          </label>
+          <label className="label">
+            Quantity in stock
+            <input
+              className="input"
+              name="stock"
+              type="number"
+              min={0}
+              step={1}
+              required
+              defaultValue={product?.stock ?? 1}
+            />
+          </label>
+          <label className="label">
+            Condition
+            <select className="input" name="condition" defaultValue={product?.condition ?? "new"}>
+              <option value="new">New</option>
+              <option value="used">Used</option>
+            </select>
+          </label>
+        </div>
+
         <label className="label">
-          Price (₦)
-          <input
+          Description
+          <textarea
             className="input"
-            name="price"
-            inputMode="decimal"
-            pattern="[0-9, ]+(\.[0-9]{1,2})?"
-            title="Numbers only, for example 250000"
-            placeholder="250000"
-            required
-            defaultValue={product ? Number(product.price) : undefined}
+            name="description"
+            rows={5}
+            maxLength={5000}
+            placeholder="Size, colour, model, what is included, delivery options..."
+            defaultValue={product?.description}
           />
         </label>
-        <label className="label">
-          Quantity in stock
+
+        <label className="flex items-center gap-2.5 text-sm font-medium text-slate-700">
           <input
-            className="input"
-            name="stock"
-            type="number"
-            min={0}
-            step={1}
-            required
-            defaultValue={product?.stock ?? 1}
+            type="checkbox"
+            name="is_active"
+            defaultChecked={product?.is_active ?? true}
+            className="h-5 w-5 rounded accent-[var(--color-brand-600)]"
           />
-        </label>
-        <label className="label">
-          Condition
-          <select className="input" name="condition" defaultValue={product?.condition ?? "new"}>
-            <option value="new">New</option>
-            <option value="used">Used</option>
-          </select>
+          Show this product to buyers
         </label>
       </div>
 
-      <label className="label">
-        Description
-        <textarea
-          className="input"
-          name="description"
-          rows={5}
-          maxLength={5000}
-          placeholder="Size, colour, model, what is included, delivery options..."
-          defaultValue={product?.description}
-        />
-      </label>
-
-      <label className="flex items-center gap-2 text-sm text-slate-700">
-        <input
-          type="checkbox"
-          name="is_active"
-          defaultChecked={product?.is_active ?? true}
-          className="h-4 w-4 accent-teal-700"
-        />
-        Show this product to buyers
-      </label>
-
       <div className="flex flex-wrap items-center gap-2">
-        <button className="btn disabled:opacity-60" disabled={busy}>
+        <button className="btn btn-lg flex-1 sm:flex-none" disabled={busy}>
           {busy ? status || "Please wait..." : product ? "Save changes" : "Add product"}
         </button>
-        <Link href="/sell" className="btn-outline">
+        <Link href="/sell" className="btn-ghost btn-lg">
           Cancel
         </Link>
         {product && (
@@ -269,8 +274,9 @@ export function ProductForm({
             type="button"
             onClick={remove}
             disabled={busy}
-            className="ml-auto px-2 py-2 text-sm font-semibold text-red-700 hover:underline disabled:opacity-60"
+            className="btn-ghost w-full text-red-700 hover:bg-red-50 sm:ml-auto sm:w-auto"
           >
+            <Trash2 className="h-4 w-4" aria-hidden />
             Delete product
           </button>
         )}

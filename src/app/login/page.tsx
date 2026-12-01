@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AuthShell } from "@/components/AuthShell";
 import { Notice } from "@/components/Notice";
 import { signIn } from "../actions";
 
@@ -10,14 +11,20 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const registerHref = next ? `/register?next=${encodeURIComponent(next)}` : "/register";
 
   return (
-    <div className="card mx-auto max-w-sm space-y-4 p-6">
-      <h1 className="text-xl font-bold">Log in</h1>
+    <AuthShell title="Welcome back" subtitle="Log in to chat with sellers and track your orders.">
       <Notice error={error} message={message} />
-      <form action={signIn} className="space-y-3">
+      <form action={signIn} className="space-y-4">
         <input type="hidden" name="next" value={next ?? ""} />
         <label className="label">
           Email
-          <input className="input" type="email" name="email" autoComplete="email" required />
+          <input
+            className="input"
+            type="email"
+            name="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            required
+          />
         </label>
         <label className="label">
           Password
@@ -29,14 +36,14 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             required
           />
         </label>
-        <button className="btn w-full">Log in</button>
+        <button className="btn btn-lg w-full">Log in</button>
       </form>
       <p className="text-center text-sm text-slate-600">
         New here?{" "}
-        <Link href={registerHref} className="font-medium text-brand hover:underline">
+        <Link href={registerHref} className="link">
           Create an account
         </Link>
       </p>
-    </div>
+    </AuthShell>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CircleCheck } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { Notice } from "@/components/Notice";
 import { safeNext, UUID } from "@/lib/config";
@@ -28,8 +29,11 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
 
   if (params.sent) {
     return (
-      <div className="card mx-auto max-w-xl space-y-3 p-6 text-center">
-        <h1 className="text-xl font-bold">Report sent</h1>
+      <div className="card mx-auto flex max-w-md flex-col items-center space-y-3 px-6 py-10 text-center">
+        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
+          <CircleCheck className="h-7 w-7" aria-hidden />
+        </span>
+        <h1 className="text-xl font-extrabold">Report sent</h1>
         <p className="text-sm text-slate-600">
           Thank you. Our team will look into it. Do not send money to anyone
           you are not sure about.
@@ -68,8 +72,8 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
   return (
     <div className="card mx-auto max-w-xl space-y-4 p-6">
       <div>
-        <h1 className="text-xl font-bold">Report a problem</h1>
-        <p className="mt-1 break-words rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700">
+        <h1 className="text-2xl font-extrabold">Report a problem</h1>
+        <p className="mt-3 break-words rounded-xl bg-slate-100 px-3.5 py-3 text-sm font-medium text-slate-700">
           {subject}
         </p>
       </div>
@@ -102,11 +106,11 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
         </label>
         <div className="flex gap-2">
           <button className="btn">Send report</button>
-          <Link href={next} className="btn-outline">
+          <Link href={next} className="btn-ghost">
             Cancel
           </Link>
         </div>
-        <p className="text-xs text-slate-500">
+        <p className="hint">
           The person you report is not told who reported them.
         </p>
       </form>

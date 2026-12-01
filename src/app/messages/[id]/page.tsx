@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
+import { Avatar } from "@/components/ui/Avatar";
+import { VerifiedBadge } from "@/components/ui/bits";
 import { ChatThread, type ChatMessage, type ChatProduct } from "@/components/ChatThread";
 import { createClient } from "@/lib/supabase/server";
 
@@ -27,7 +30,7 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/mes
   const { data: conversation } = await supabase
     .from("conversations")
     .select(
-      "id, buyer_id, store_id, stores(name, slug, is_verified), buyer:profiles!conversations_buyer_id_fkey(full_name)",
+      "id, buyer_id, store_id, stores(name, slug, logo_url, is_verified), buyer:profiles!conversations_buyer_id_fkey(full_name, avatar_url)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -65,28 +68,34 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/mes
     : one(conversation.buyer)?.full_name || "Customer";
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-12rem)] sm:h-[calc(100dvh-8.5rem)] min-h-96 max-w-xl flex-col">
-      <div className="flex items-center gap-3 pb-3">
-        <Link href="/messages" aria-label="Back to messages" className="text-xl text-brand">
-          ←
+    // Fills the screen under the top bar on phones, like a messaging app.
+    <div className="-mx-4 -mb-28 -mt-5 flex h-[calc(100dvh-3.5rem)] flex-col bg-white md:mx-auto md:my-0 md:h-[calc(100dvh-9rem)] md:max-w-2xl md:overflow-hidden md:rounded-2xl md:border md:border-slate-200/80 md:shadow-card">
+      <div className="flex items-center gap-3 border-b border-slate-200/80 px-3 py-2.5">
+        <Link
+          href="/messages"
+          aria-label="Back to chats"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100"
+        >
+          <ArrowLeft className="h-5 w-5" aria-hidden />
         </Link>
-        <div className="min-w-0">
-          <h1 className="truncate text-lg font-bold">
-            {title}
-            {iAmBuyer && store?.is_verified && (
-              <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 align-middle text-xs font-medium text-emerald-800">
-                Verified
-              </span>
-            )}
+        <Avatar
+          name={title}
+          src={iAmBuyer ? store?.logo_url : one(conversation.buyer)?.avatar_url}
+          square={iAmBuyer}
+          className="h-10 w-10 text-base"
+        />
+        <div className="min-w-0 flex-1">
+          <h1 className="flex items-center gap-1.5 text-base font-bold leading-tight">
+            <span className="truncate">{title}</span>
+            {iAmBuyer && store?.is_verified && <VerifiedBadge label={false} />}
           </h1>
-          {iAmBuyer && store ? (
-            <Link href={`/s/${store.slug}`} className="text-xs text-brand hover:underline">
-              View store
-            </Link>
-          ) : (
-            <p className="text-xs text-slate-500">Customer</p>
-          )}
+          <p className="text-xs text-slate-500">{iAmBuyer ? "Seller" : "Customer"}</p>
         </div>
+        {iAmBuyer && store && (
+          <Link href={`/s/${store.slug}`} className="btn-outline btn-sm shrink-0">
+            View store
+          </Link>
+        )}
       </div>
 
       <ChatThread

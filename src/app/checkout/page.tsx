@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Banknote, ChevronLeft, ImageOff, Landmark, Lock, PackageX } from "lucide-react";
 import { Notice } from "@/components/Notice";
+import { OrderSummary } from "@/components/OrderSummary";
+import { EmptyState } from "@/components/ui/bits";
 import { formatNaira, NIGERIAN_STATES, one, UUID } from "@/lib/config";
-import { PAYMENT_METHODS } from "@/lib/orders";
 import { createClient } from "@/lib/supabase/server";
 import { placeOrder } from "../orders/actions";
 
 export const metadata: Metadata = { title: "Place order" };
+
+const PAYMENTS = [
+  ["pay_on_delivery", Banknote, "Pay on delivery", "Pay when the item gets to you."],
+  ["bank_transfer", Landmark, "Bank transfer", "The seller sends account details in chat."],
+] as const;
 
 // /checkout?product=<id>&qty=<number>
 export default async function CheckoutPage({ searchParams }: PageProps<"/checkout">) {
@@ -37,139 +44,153 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
   if (store.owner_id === auth.user.id) redirect(`/p/${product.id}`);
 
   const available = product.is_active && product.stock > 0;
-  const quantity = Math.min(Math.max(Math.trunc(Number(params.qty)) || 1, 1), product.stock || 1);
 
   return (
-    <div className="mx-auto max-w-xl space-y-4">
-      <Link href={`/p/${product.id}`} className="text-sm text-brand hover:underline">
-        ← Back to product
-      </Link>
-      <h1 className="text-2xl font-bold">Place your order</h1>
-
-      <section className="card flex items-center gap-3 p-4">
-        <span className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100">
-          {product.images?.[0] && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={product.images[0]} alt="" className="h-full w-full object-cover" />
-          )}
-        </span>
-        <div className="min-w-0">
-          <p className="line-clamp-2 font-medium">{product.name}</p>
-          <p className="font-bold text-brand">{formatNaira(product.price)} each</p>
-          <p className="text-xs text-slate-500">
-            Sold by {store.name}
-            {(store.city || store.state) && ` · ${[store.city, store.state].filter(Boolean).join(", ")}`}
-          </p>
-        </div>
-      </section>
+    <div className="mx-auto max-w-4xl space-y-5">
+      <div>
+        <Link
+          href={`/p/${product.id}`}
+          className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-slate-900"
+        >
+          <ChevronLeft className="h-4 w-4" aria-hidden />
+          Back to product
+        </Link>
+        <h1 className="page-title mt-2">Place your order</h1>
+      </div>
 
       {!available ? (
-        <p className="card p-6 text-center text-slate-600">
-          Sorry, this product is out of stock right now.
-        </p>
+        <EmptyState icon={<PackageX className="h-7 w-7" aria-hidden />} title="Out of stock">
+          <p>Sorry, {product.name} is not available right now.</p>
+          <Link href={`/s/${store.slug}`} className="btn mt-4">
+            See more from {store.name}
+          </Link>
+        </EmptyState>
       ) : (
-        <form action={placeOrder} className="card space-y-3 p-5">
-          <Notice error={params.error} />
+        <form action={placeOrder} className="grid items-start gap-5 md:grid-cols-[1fr_340px]">
           <input type="hidden" name="product_id" value={product.id} />
-          <label className="label">
-            How many?
-            <input
-              className="input"
-              type="number"
-              name="quantity"
-              min={1}
-              max={product.stock}
-              step={1}
-              defaultValue={quantity}
-              required
-            />
-            <span className="mt-1 block text-xs font-normal text-slate-500">
-              {product.stock} in stock
-            </span>
-          </label>
-          <label className="label">
-            Delivery address
-            <input
-              className="input"
-              name="address"
-              autoComplete="street-address"
-              defaultValue={saved?.address ?? ""}
-              maxLength={200}
-              required
-            />
-          </label>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="label">
-              State
-              <select className="input" name="state" defaultValue={saved?.state ?? ""} required>
-                <option value="" disabled>
-                  Choose a state
-                </option>
-                {NIGERIAN_STATES.map((state) => (
-                  <option key={state}>{state}</option>
-                ))}
-              </select>
-            </label>
-            <label className="label">
-              City or area
-              <input
-                className="input"
-                name="city"
-                defaultValue={saved?.city ?? ""}
-                maxLength={60}
-                required
-              />
-            </label>
-          </div>
-          <label className="label">
-            Phone number for delivery
-            <input
-              className="input"
-              type="tel"
-              name="phone"
-              autoComplete="tel"
-              defaultValue={saved?.phone ?? ""}
-              required
-            />
-          </label>
-          <fieldset>
-            <legend className="label">How will you pay?</legend>
-            <div className="mt-1 space-y-2">
-              {Object.entries(PAYMENT_METHODS).map(([value, label], index) => (
+          <div className="space-y-5">
+            <Notice error={params.error} />
+
+            <fieldset className="card space-y-4 p-5">
+              <legend className="sr-only">Delivery details</legend>
+              <h2 className="font-bold">Where should it go?</h2>
+              <label className="label">
+                Delivery address
+                <input
+                  className="input"
+                  name="address"
+                  autoComplete="street-address"
+                  defaultValue={saved?.address ?? ""}
+                  placeholder="House number and street"
+                  maxLength={200}
+                  required
+                />
+              </label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="label">
+                  State
+                  <select className="input" name="state" defaultValue={saved?.state ?? ""} required>
+                    <option value="" disabled>
+                      Choose a state
+                    </option>
+                    {NIGERIAN_STATES.map((state) => (
+                      <option key={state}>{state}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="label">
+                  City or area
+                  <input
+                    className="input"
+                    name="city"
+                    defaultValue={saved?.city ?? ""}
+                    maxLength={60}
+                    required
+                  />
+                </label>
+              </div>
+              <label className="label">
+                Phone number
+                <input
+                  className="input"
+                  type="tel"
+                  name="phone"
+                  autoComplete="tel"
+                  defaultValue={saved?.phone ?? ""}
+                  placeholder="0801 234 5678"
+                  required
+                />
+                <span className="hint">The seller or rider will call this number.</span>
+              </label>
+            </fieldset>
+
+            <fieldset className="card space-y-3 p-5">
+              <legend className="sr-only">Payment</legend>
+              <h2 className="font-bold">How will you pay?</h2>
+              {PAYMENTS.map(([value, Icon, label, note], index) => (
                 <label
                   key={value}
-                  className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm"
+                  className="flex cursor-pointer items-center gap-3 rounded-2xl border border-slate-200 p-3.5 transition has-checked:border-brand-600 has-checked:bg-brand-50 has-checked:ring-1 has-checked:ring-brand-600"
                 >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700 ring-1 ring-slate-200">
+                    <Icon className="h-5 w-5" aria-hidden />
+                  </span>
+                  <span className="flex-1">
+                    <span className="block text-sm font-bold">{label}</span>
+                    <span className="block text-[13px] text-slate-500">{note}</span>
+                  </span>
                   <input
                     type="radio"
                     name="payment_method"
                     value={value}
                     defaultChecked={index === 0}
-                    className="accent-teal-700"
+                    className="h-5 w-5 accent-[var(--color-brand-600)]"
                   />
-                  {label}
                 </label>
               ))}
+            </fieldset>
+
+            <label className="card block p-5">
+              <span className="font-bold">Note to seller</span>
+              <span className="ml-1 text-sm text-slate-400">(optional)</span>
+              <textarea
+                className="input"
+                name="note"
+                rows={2}
+                maxLength={1000}
+                placeholder="Colour, size, best time to deliver..."
+              />
+            </label>
+          </div>
+
+          <aside className="card space-y-4 p-5 md:sticky md:top-24">
+            <div className="flex items-center gap-3">
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100 text-slate-300">
+                {product.images?.[0] ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={product.images[0]} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <ImageOff className="h-6 w-6" strokeWidth={1.5} aria-hidden />
+                )}
+              </span>
+              <div className="min-w-0">
+                <p className="line-clamp-2 text-sm font-semibold leading-snug">{product.name}</p>
+                <p className="text-xs text-slate-500">Sold by {store.name}</p>
+                <p className="text-sm font-bold">{formatNaira(product.price)}</p>
+              </div>
             </div>
-            <p className="mt-1 text-xs text-slate-500">
-              You pay the seller directly. Agree the delivery fee and payment
-              details with the seller in chat.
-            </p>
-          </fieldset>
-          <label className="label">
-            Note to seller (optional)
-            <textarea
-              className="input"
-              name="note"
-              rows={2}
-              maxLength={1000}
-              placeholder="Colour, size, best time to deliver..."
+            <OrderSummary
+              price={Number(product.price)}
+              max={product.stock}
+              initial={Math.trunc(Number(params.qty)) || 1}
             />
-          </label>
-          <button className="btn w-full">Place order</button>
-          <p className="text-center text-xs text-slate-500">
-            The seller will confirm your order. You can cancel before they do.
-          </p>
+            <button className="btn btn-lg w-full">Place order</button>
+            <p className="flex items-start gap-2 text-xs leading-relaxed text-slate-500">
+              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+              No payment is taken now. The seller confirms your order first, and
+              you can cancel before they do.
+            </p>
+          </aside>
         </form>
       )}
     </div>

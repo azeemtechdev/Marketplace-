@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { ImagePlus, Send, ShieldCheck, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { formatNaira } from "@/lib/config";
 import { imageExtension, shrinkImage } from "@/lib/images";
@@ -276,14 +277,14 @@ export function ChatThread({
   const attachedProduct = attached ? products[attached] : null;
 
   return (
-    <div className="card flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col">
       <div
         ref={list}
         onScroll={(event) => {
           const box = event.currentTarget;
           stickToBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
         }}
-        className="flex-1 space-y-2 overflow-y-auto bg-slate-50 p-3"
+        className="flex-1 space-y-1.5 overflow-y-auto bg-slate-50 px-3 py-4 sm:px-5"
         aria-live="polite"
       >
         {hasEarlier && (
@@ -291,17 +292,23 @@ export function ChatThread({
             <button
               type="button"
               onClick={loadEarlier}
-              className="text-xs font-medium text-brand hover:underline"
+              className="pill !min-h-8 text-xs"
             >
               Load earlier messages
             </button>
           </div>
         )}
         {messages.length === 0 && (
-          <p className="py-8 text-center text-sm text-slate-500">
-            Say hello and ask your question. Keep your chat and payment
-            arrangements here so there is a record.
-          </p>
+          <div className="mx-auto mt-10 max-w-xs text-center">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
+              <ShieldCheck className="h-7 w-7" aria-hidden />
+            </span>
+            <p className="mt-3 font-bold">Say hello</p>
+            <p className="mt-1 text-sm leading-relaxed text-slate-500">
+              Ask your question and agree a price. Keep your chat and payment
+              arrangements here so there is a record.
+            </p>
+          </div>
         )}
         {messages.map((message, index) => {
           const mine = message.sender_id === userId;
@@ -313,13 +320,19 @@ export function ChatThread({
           const photo = message.image_path ? photoUrls[message.image_path] : null;
           return (
             <div key={message.id}>
-              {showDay && <p className="py-2 text-center text-xs text-slate-500">{day}</p>}
+              {showDay && (
+                <p className="py-3 text-center">
+                  <span className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-slate-500 shadow-card ring-1 ring-slate-200/80">
+                    {day}
+                  </span>
+                </p>
+              )}
               <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                 <div
-                  className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${
+                  className={`max-w-[82%] rounded-[20px] px-3.5 py-2 text-[15px] leading-snug shadow-card sm:max-w-[70%] ${
                     mine
-                      ? "rounded-br-sm bg-brand text-white"
-                      : "rounded-bl-sm border border-slate-200 bg-white text-slate-900"
+                      ? "rounded-br-md bg-brand-600 text-white"
+                      : "rounded-bl-md bg-white text-slate-900 ring-1 ring-slate-200/80"
                   }`}
                 >
                   <span className="sr-only">{mine ? "You: " : "Them: "}</span>
@@ -327,17 +340,17 @@ export function ChatThread({
                     (product ? (
                       <Link
                         href={`/p/${product.id}`}
-                        className="mb-1 flex items-center gap-2 rounded-lg bg-white p-2 text-slate-900"
+                        className="-mx-1.5 mb-1.5 mt-0 flex items-center gap-2.5 rounded-2xl bg-white p-2 text-slate-900 ring-1 ring-slate-200/80"
                       >
-                        <span className="h-12 w-12 shrink-0 overflow-hidden rounded bg-slate-100">
+                        <span className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-slate-100">
                           {product.images?.[0] && (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={product.images[0]} alt="" className="h-full w-full object-cover" />
                           )}
                         </span>
                         <span className="min-w-0">
-                          <span className="line-clamp-2 text-xs font-medium">{product.name}</span>
-                          <span className="block text-xs font-bold text-brand">
+                          <span className="line-clamp-2 text-xs font-medium leading-snug">{product.name}</span>
+                          <span className="block text-sm font-extrabold tracking-tight">
                             {formatNaira(product.price)}
                           </span>
                         </span>
@@ -354,7 +367,7 @@ export function ChatThread({
                         <img
                           src={photo}
                           alt="Photo"
-                          className="mb-1 max-h-72 rounded-lg object-contain"
+                          className="-mx-1.5 mb-1.5 max-h-72 max-w-[calc(100%+0.75rem)] rounded-2xl object-contain"
                         />
                       </a>
                     ) : (
@@ -365,7 +378,7 @@ export function ChatThread({
                   {message.body && (
                     <p className="whitespace-pre-wrap break-words">{message.body}</p>
                   )}
-                  <p className={`mt-0.5 text-right text-[10px] ${mine ? "text-teal-100" : "text-slate-500"}`}>
+                  <p className={`mt-1 text-right text-[10px] font-medium ${mine ? "text-brand-100" : "text-slate-400"}`}>
                     {!mine && (
                       <Link
                         href={`/report?message=${message.id}&next=${encodeURIComponent(`/messages/${conversationId}`)}`}
@@ -383,15 +396,15 @@ export function ChatThread({
         })}
       </div>
 
-      <div className="border-t border-slate-200 bg-white p-2">
+      <div className="border-t border-slate-200/80 bg-white px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
         {error && (
           <p role="alert" className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-800">
             {error}
           </p>
         )}
         {attachedProduct && (
-          <div className="mb-2 flex items-center gap-2 rounded-lg bg-slate-100 p-2">
-            <span className="h-10 w-10 shrink-0 overflow-hidden rounded bg-slate-200">
+          <div className="mb-2 flex items-center gap-2.5 rounded-2xl bg-slate-100 p-2">
+            <span className="h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-slate-200">
               {attachedProduct.images?.[0] && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={attachedProduct.images[0]} alt="" className="h-full w-full object-cover" />
@@ -407,9 +420,9 @@ export function ChatThread({
               type="button"
               onClick={() => setAttached(null)}
               aria-label="Remove product"
-              className="h-7 w-7 rounded-full text-slate-500 hover:bg-slate-200"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200"
             >
-              ×
+              <X className="h-4 w-4" aria-hidden />
             </button>
           </div>
         )}
@@ -421,11 +434,11 @@ export function ChatThread({
           }}
         >
           <label
-            className={`flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-300 text-xl text-slate-600 hover:bg-slate-50 ${
+            className={`flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 ${
               sending ? "pointer-events-none opacity-50" : ""
             }`}
           >
-            <span aria-hidden>+</span>
+            <ImagePlus className="h-[22px] w-[22px]" aria-hidden />
             <span className="sr-only">Send a photo</span>
             <input
               ref={fileInput}
@@ -437,7 +450,7 @@ export function ChatThread({
             />
           </label>
           <textarea
-            className="input !mt-0 max-h-32 min-h-11 flex-1 resize-none"
+            className="max-h-32 min-h-11 flex-1 resize-none rounded-3xl border border-transparent bg-slate-100 px-4 py-2.5 text-base outline-none transition placeholder:text-slate-500 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-100"
             rows={1}
             value={text}
             maxLength={4000}
@@ -452,8 +465,12 @@ export function ChatThread({
               }
             }}
           />
-          <button className="btn h-11 shrink-0 disabled:opacity-60" disabled={sending}>
-            {sending ? "..." : "Send"}
+          <button
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white shadow-card transition hover:bg-brand-700 active:scale-95 disabled:opacity-50"
+            disabled={sending || (!text.trim() && !attached)}
+            aria-label="Send message"
+          >
+            <Send className="h-[18px] w-[18px]" aria-hidden />
           </button>
         </form>
       </div>
