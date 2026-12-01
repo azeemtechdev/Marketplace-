@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/admin";
 import { safeNext, UUID } from "@/lib/config";
 
@@ -11,6 +11,9 @@ function done(form: FormData, fallback: string, result: { error?: string; messag
   const back = safeNext(text(form, "back"), fallback);
   const [key, value] = result.error ? ["error", result.error] : ["message", result.message ?? ""];
   revalidatePath("/", "layout");
+  // Admin changes (suspending a store, hiding a section) must show at once.
+  revalidateTag("market", { expire: 0 });
+  revalidateTag("categories", { expire: 0 });
   redirect(`${back}${back.includes("?") ? "&" : "?"}${key}=${encodeURIComponent(value)}`);
 }
 

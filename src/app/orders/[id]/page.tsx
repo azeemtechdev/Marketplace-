@@ -78,26 +78,26 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
   const review = one(order.reviews);
   const step = STEPS.indexOf(status);
 
-  // A buyer can review each store once, however many orders they place.
-  const { count: earlierReviews } =
+  const [{ count: earlierReviews }, { data: chat }] = await Promise.all([
+    // A buyer can review each store once, however many orders they place.
     iAmBuyer && status === "delivered" && !review
-      ? await supabase
+      ? supabase
           .from("reviews")
           .select("id", { count: "exact", head: true })
           .eq("store_id", order.store_id)
           .eq("buyer_id", userId)
-      : { count: 0 };
+      : { count: 0 },
+    // The seller can only reply in a chat the buyer has already started.
+    iAmSeller
+      ? supabase
+          .from("conversations")
+          .select("id")
+          .eq("buyer_id", order.buyer_id)
+          .eq("store_id", order.store_id)
+          .maybeSingle()
+      : { data: null },
+  ]);
   const alreadyReviewedStore = (earlierReviews ?? 0) > 0;
-
-  // The seller can only reply in a chat the buyer has already started.
-  const { data: chat } = iAmSeller
-    ? await supabase
-        .from("conversations")
-        .select("id")
-        .eq("buyer_id", order.buyer_id)
-        .eq("store_id", order.store_id)
-        .maybeSingle()
-    : { data: null };
 
   const whatNext: Partial<Record<OrderStatus, string>> = isAdminOnly
     ? {}

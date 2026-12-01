@@ -38,11 +38,11 @@ export function safeNext(next: unknown, fallback = "/") {
 }
 
 /**
- * Small version of a product photo for lists and cards. Photos uploaded
- * with a small copy are named "...-l.jpg" (large) and "...-s.jpg" (small).
+ * Small version of a product photo for lists and cards. Photos are saved
+ * as a pair: "...-l.webp" (large) and "...-s.webp" (small).
  */
 export function thumbUrl(url: string | undefined) {
-  return url?.replace(/-l\.jpg$/, "-s.jpg");
+  return url?.replace(/-l\.(webp|jpg)$/, "-s.$1");
 }
 
 export const NIGERIAN_STATES = [

@@ -5,24 +5,19 @@ import { StoreCard, type StoreSummary } from "@/components/StoreCard";
 import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { SectionHeader } from "@/components/ui/bits";
 import { APP_NAME, isSupabaseConfigured } from "@/lib/config";
-import { createClient } from "@/lib/supabase/server";
+import { getCategories, getHomeFeed } from "@/lib/public-data";
 
 export default async function HomePage() {
   if (!isSupabaseConfigured) return <SetupNeeded />;
 
-  const supabase = await createClient();
-  const [{ data: categories, error }, { data: latest }, { data: stores }] = await Promise.all([
-    supabase.from("categories").select("id, name, slug, icon").order("sort_order"),
-    supabase.rpc("search_products", { p_sort: "newest", p_limit: 10 }),
-    supabase
-      .from("stores")
-      .select("id, name, slug, description, logo_url, state, city, is_verified, rating_avg, rating_count")
-      .order("is_verified", { ascending: false })
-      .order("rating_count", { ascending: false })
-      .order("created_at", { ascending: false })
-      .limit(6),
+  // Public data, shared by all visitors and refreshed about once a minute.
+  const [categories, feed] = await Promise.all([
+    getCategories().catch(() => null),
+    getHomeFeed().catch(() => null),
   ]);
-  const products = (latest ?? []) as ProductSummary[];
+  const error = categories === null;
+  const products = (feed?.products ?? []) as ProductSummary[];
+  const stores = feed?.stores ?? [];
 
   return (
     <div className="space-y-10 md:space-y-14">

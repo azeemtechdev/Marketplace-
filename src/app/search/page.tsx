@@ -5,6 +5,7 @@ import { ProductGrid, type ProductSummary } from "@/components/ProductCard";
 import { StoreCard, type StoreSummary } from "@/components/StoreCard";
 import { EmptyState } from "@/components/ui/bits";
 import { formatNaira, NIGERIAN_STATES } from "@/lib/config";
+import { getCategories } from "@/lib/public-data";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Search" };
@@ -40,8 +41,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const page = Math.min(Math.max(Math.trunc(Number(first(params.page))) || 1, 1), 500);
 
   const supabase = await createClient();
-  const [{ data: categories }, { data: rows, error }, { data: stores }] = await Promise.all([
-    supabase.from("categories").select("name, slug").order("sort_order"),
+  const [categories, { data: rows, error }, { data: stores }] = await Promise.all([
+    getCategories().catch(() => []),
     // one extra row tells us whether there is a next page
     supabase.rpc("search_products", {
       p_query: q || null,

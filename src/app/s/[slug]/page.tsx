@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cache } from "react";
+import { cache, Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Flag, MapPin, Package, Settings, Star } from "lucide-react";
@@ -55,28 +55,37 @@ const reviewDate = new Intl.DateTimeFormat("en-NG", {
 const PAGE_SIZE = 24;
 
 export default async function StorePage({ params, searchParams }: PageProps<"/s/[slug]">) {
-  const store = await getStore((await params).slug);
-  if (!store) notFound();
+  const slug = (await params).slug.toLowerCase();
   const page = Math.min(Math.max(Math.trunc(Number((await searchParams).page)) || 1, 1), 500);
 
+  // The store, its products and the signed-in user are all asked for at
+  // the same time. Products are found by the store's link name, so they
+  // do not have to wait for the store to load first.
   const supabase = await createClient();
-  const [{ data: products, count }, user, { data: reviews }] = await Promise.all([
+  // Reviews are requested now but not waited for: they appear when ready.
+  const reviewsRequest = supabase
+    .from("reviews")
+    .select(
+      "id, rating, comment, created_at, buyer:profiles!reviews_buyer_id_fkey(full_name), stores!inner(slug)",
+    )
+    .eq("stores.slug", slug)
+    .order("created_at", { ascending: false })
+    .limit(20)
+    .then(({ data }) => (data ?? []) as StoreReview[]);
+
+  const [store, { data: products, count }, user] = await Promise.all([
+    getStore(slug),
     supabase
       .from("products")
-      .select("id, name, price, condition, stock, images", { count: "exact" })
-      .eq("store_id", store.id)
+      .select("id, name, price, condition, stock, images, stores!inner(slug)", { count: "exact" })
+      .eq("stores.slug", slug)
       .eq("is_active", true)
       .order("created_at", { ascending: false })
       .order("id")
       .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
     getUser(),
-    supabase
-      .from("reviews")
-      .select("id, rating, comment, created_at, buyer:profiles!reviews_buyer_id_fkey(full_name)")
-      .eq("store_id", store.id)
-      .order("created_at", { ascending: false })
-      .limit(20),
   ]);
+  if (!store) notFound();
 
   const category = one(store.categories);
   const isOwner = user?.id === store.owner_id;
@@ -196,52 +205,12 @@ export default async function StorePage({ params, searchParams }: PageProps<"/s/
         )}
       </section>
 
-      {/* ---------- reviews ---------- */}
+      {/* ---------- reviews: load after the products ---------- */}
       <section>
         <h2 className="section-title mb-3">Reviews</h2>
-        {reviews && reviews.length > 0 ? (
-          <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
-            <div className="card flex items-center gap-4 p-5 lg:flex-col lg:justify-center lg:text-center">
-              <p className="text-5xl font-extrabold tracking-tight">
-                {Number(store.rating_avg).toFixed(1)}
-              </p>
-              <div>
-                <Stars value={Math.round(Number(store.rating_avg))} size="h-5 w-5" />
-                <p className="mt-1 text-sm text-slate-500">
-                  {store.rating_count} {store.rating_count === 1 ? "review" : "reviews"} from buyers
-                </p>
-              </div>
-            </div>
-            <ul className="card divide-y divide-slate-100">
-              {reviews.map((review) => {
-                const buyer = one(review.buyer)?.full_name?.split(" ")[0] || "Buyer";
-                return (
-                  <li key={review.id} className="flex gap-3 p-4 sm:p-5">
-                    <Avatar name={buyer} className="h-10 w-10 text-sm" />
-                    <div className="min-w-0 flex-1">
-                      <p className="flex items-center justify-between gap-2">
-                        <span className="font-semibold">{buyer}</span>
-                        <span className="text-xs text-slate-400">
-                          {reviewDate.format(new Date(review.created_at))}
-                        </span>
-                      </p>
-                      <Stars value={review.rating} size="h-3.5 w-3.5" />
-                      {review.comment && (
-                        <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-700">
-                          {review.comment}
-                        </p>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ) : (
-          <EmptyState icon={<Star className="h-7 w-7" aria-hidden />} title="No reviews yet">
-            <p>Buyers can rate this store after an order is delivered.</p>
-          </EmptyState>
-        )}
+        <Suspense fallback={<div className="skeleton h-28 w-full !rounded-2xl" />}>
+          <StoreReviews request={reviewsRequest} ratingAvg={Number(store.rating_avg)} ratingCount={store.rating_count} />
+        </Suspense>
       </section>
 
       {!isOwner && (
@@ -277,4 +246,71 @@ export default async function StorePage({ params, searchParams }: PageProps<"/s/
       </>
     );
   }
+}
+
+type StoreReview = {
+  id: string;
+  rating: number;
+  comment: string;
+  created_at: string;
+  buyer: { full_name: string } | { full_name: string }[] | null;
+};
+
+async function StoreReviews({
+  request,
+  ratingAvg,
+  ratingCount,
+}: {
+  request: PromiseLike<StoreReview[]>;
+  ratingAvg: number;
+  ratingCount: number;
+}) {
+  const reviews = await request;
+  return (
+    <>
+    {reviews && reviews.length > 0 ? (
+      <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
+        <div className="card flex items-center gap-4 p-5 lg:flex-col lg:justify-center lg:text-center">
+          <p className="text-5xl font-extrabold tracking-tight">
+            {Number(ratingAvg).toFixed(1)}
+          </p>
+          <div>
+            <Stars value={Math.round(Number(ratingAvg))} size="h-5 w-5" />
+            <p className="mt-1 text-sm text-slate-500">
+              {ratingCount} {ratingCount === 1 ? "review" : "reviews"} from buyers
+            </p>
+          </div>
+        </div>
+        <ul className="card divide-y divide-slate-100">
+          {reviews.map((review) => {
+            const buyer = one(review.buyer)?.full_name?.split(" ")[0] || "Buyer";
+            return (
+              <li key={review.id} className="flex gap-3 p-4 sm:p-5">
+                <Avatar name={buyer} className="h-10 w-10 text-sm" />
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center justify-between gap-2">
+                    <span className="font-semibold">{buyer}</span>
+                    <span className="text-xs text-slate-400">
+                      {reviewDate.format(new Date(review.created_at))}
+                    </span>
+                  </p>
+                  <Stars value={review.rating} size="h-3.5 w-3.5" />
+                  {review.comment && (
+                    <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-700">
+                      {review.comment}
+                    </p>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ) : (
+      <EmptyState icon={<Star className="h-7 w-7" aria-hidden />} title="No reviews yet">
+        <p>Buyers can rate this store after an order is delivered.</p>
+      </EmptyState>
+    )}
+    </>
+  );
 }

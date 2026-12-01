@@ -66,6 +66,21 @@ A full review was done after the first build. In short:
 - Spam and abuse limits live in the database (see `supabase/README.md`).
 - Search and listings were benchmarked with 200,000 products.
 
+### What keeps it fast
+
+- **Photos** are compressed on the seller's phone to WebP before upload
+  (at most 250 KB, plus a 40 KB copy for lists). See `src/lib/images.ts`.
+- **Home and market section pages** read public data from a short-lived
+  cache (`src/lib/public-data.ts`), so they usually need no database
+  request. The cache refreshes every minute, and at once when a seller
+  changes a product or an admin changes a store or section.
+- **Every page starts appearing immediately.** The page frame and a
+  loading outline are sent first; badges, reviews and "more from this
+  store" fill in as they arrive.
+- **One database trip per page** wherever possible: questions are asked
+  together instead of one after another.
+- **Going back** to a page seen in the last 30 seconds is instant.
+
 Before launch, go through the **security checklist** in
 [supabase/README.md](supabase/README.md).
 

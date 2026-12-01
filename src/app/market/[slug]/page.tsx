@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, Store } from "lucide-react";
@@ -7,18 +6,11 @@ import { ProductCard, type ProductSummary } from "@/components/ProductCard";
 import { StoreCard, type StoreSummary } from "@/components/StoreCard";
 import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { EmptyState, SectionHeader } from "@/components/ui/bits";
-import { createClient } from "@/lib/supabase/server";
+import { getCategories, getSectionFeed } from "@/lib/public-data";
 
-// cache(): the page and its title share one database request
-const getCategory = cache(async (slug: string) => {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("categories")
-    .select("id, name, slug, description, icon")
-    .eq("slug", slug)
-    .maybeSingle();
-  return data;
-});
+async function getCategory(slug: string) {
+  return (await getCategories()).find((category) => category.slug === slug) ?? null;
+}
 
 export async function generateMetadata({
   params,
@@ -31,18 +23,10 @@ export default async function CategoryPage({ params }: PageProps<"/market/[slug]
   const category = await getCategory((await params).slug);
   if (!category) notFound();
 
-  const supabase = await createClient();
-  const [{ data: stores }, { data: latest }] = await Promise.all([
-    supabase
-      .from("stores")
-      .select("id, name, slug, description, logo_url, state, city, is_verified, rating_avg, rating_count")
-      .eq("category_id", category.id)
-      .order("is_verified", { ascending: false })
-      .order("rating_avg", { ascending: false })
-      .limit(60),
-    supabase.rpc("search_products", { p_category: category.slug, p_sort: "newest", p_limit: 10 }),
-  ]);
-  const products = (latest ?? []) as ProductSummary[];
+  // Public data, shared by all visitors and refreshed about once a minute.
+  const feed = await getSectionFeed(category.id, category.slug);
+  const stores = feed.stores as StoreSummary[];
+  const products = feed.products as ProductSummary[];
 
   return (
     <div className="space-y-8">
@@ -79,7 +63,7 @@ export default async function CategoryPage({ params }: PageProps<"/market/[slug]
         <SectionHeader title={`Stores${stores?.length ? ` (${stores.length})` : ""}`} />
         {stores && stores.length > 0 ? (
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {(stores as StoreSummary[]).map((store) => (
+            {stores.map((store) => (
               <li key={store.id} className="min-w-0">
                 <StoreCard store={store} />
               </li>

@@ -33,12 +33,19 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
           className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {images.map((url, index) => (
-            <li key={url} className="aspect-square w-full shrink-0 snap-center">
+            <li
+              key={url}
+              className="aspect-square w-full shrink-0 snap-center bg-cover bg-center"
+              // the small copy (usually already downloaded from the list) fills in at once
+              style={{ backgroundImage: `url("${thumbUrl(url)}")` }}
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={url}
                 alt={index === 0 ? name : `${name}, photo ${index + 1}`}
                 loading={index === 0 ? "eager" : "lazy"}
+                fetchPriority={index === 0 ? "high" : "auto"}
+                decoding="async"
                 className="h-full w-full object-cover"
               />
             </li>

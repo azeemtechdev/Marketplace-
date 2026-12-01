@@ -16,6 +16,11 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // Pages depend on who is signed in, so they are rendered per request.
   poweredByHeader: false,
+  experimental: {
+    // Going back to a page seen in the last 30 seconds shows it instantly
+    // instead of asking the server again.
+    staleTimes: { dynamic: 30 },
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

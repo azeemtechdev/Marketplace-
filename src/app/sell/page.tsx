@@ -7,6 +7,7 @@ import { ShareButton } from "@/components/ShareButton";
 import { Avatar } from "@/components/ui/Avatar";
 import { EmptyState, VerifiedBadge } from "@/components/ui/bits";
 import { APP_NAME, formatNaira, thumbUrl, NIGERIAN_STATES, SITE_URL, storeLink } from "@/lib/config";
+import { getCategories } from "@/lib/public-data";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { openStore } from "../actions";
 
@@ -18,26 +19,29 @@ export default async function SellPage({ searchParams }: PageProps<"/sell">) {
   const auth = { user: await getUser() };
   if (!auth.user) redirect("/login?next=/sell");
 
-  const { data: store } = await supabase
-    .from("stores")
-    .select("id, name, slug, logo_url, is_verified, status, rating_avg, rating_count")
-    .eq("owner_id", auth.user.id)
-    .maybeSingle();
-
-  if (store) {
-    const [{ data: referrals }, { data: products }, { count: newOrders }] = await Promise.all([
-      supabase.rpc("my_referral_count"),
+  // Asked together: the store, its products (found through the owner, so
+  // they need not wait for the store), sign-ups through the link, new orders.
+  const [{ data: store }, { data: products }, { data: referrals }, { count: newOrders }] =
+    await Promise.all([
+      supabase
+        .from("stores")
+        .select("id, name, slug, logo_url, is_verified, status, rating_avg, rating_count")
+        .eq("owner_id", auth.user.id)
+        .maybeSingle(),
       supabase
         .from("products")
-        .select("id, name, price, stock, images, is_active")
-        .eq("store_id", store.id)
+        .select("id, name, price, stock, images, is_active, stores!inner(owner_id)")
+        .eq("stores.owner_id", auth.user.id)
         .order("created_at", { ascending: false }),
+      supabase.rpc("my_referral_count"),
       supabase
         .from("orders")
         .select("id", { count: "exact", head: true })
         .eq("seller_id", auth.user.id)
         .eq("status", "pending"),
     ]);
+
+  if (store) {
     const savedMessage = {
       added: "Product added.",
       updated: "Product saved.",
@@ -198,10 +202,7 @@ export default async function SellPage({ searchParams }: PageProps<"/sell">) {
     );
   }
 
-  const { data: categories } = await supabase
-    .from("categories")
-    .select("id, name")
-    .order("sort_order");
+  const categories = await getCategories();
 
   return (
     <div className="mx-auto max-w-xl space-y-5">

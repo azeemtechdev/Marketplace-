@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { SUPABASE_URL } from "@/lib/config";
 import { createClient, getUser } from "@/lib/supabase/server";
 
@@ -41,8 +41,11 @@ async function removeImages(
   const paths = urls
     .map((url) => ownImagePath(url, userId))
     .filter((path): path is string => path !== null)
-    // a large photo ("-l.jpg") has a small copy ("-s.jpg") to remove too
-    .flatMap((path) => (path.endsWith("-l.jpg") ? [path, path.replace(/-l\.jpg$/, "-s.jpg")] : [path]));
+    // a large photo ("-l.webp") has a small copy ("-s.webp") to remove too
+    .flatMap((path) => {
+      const small = path.replace(/-l\.(webp|jpg)$/, "-s.$1");
+      return small === path ? [path] : [path, small];
+    });
   if (paths.length > 0) await supabase.storage.from(BUCKET).remove(paths);
 }
 
@@ -129,6 +132,7 @@ export async function saveProduct(form: FormData): Promise<ProductResult> {
 
   revalidatePath("/sell");
   revalidatePath(`/s/${store.slug}`);
+  revalidateTag("market", { expire: 0 }); // home and section lists show the change at once
   redirect(`/sell?saved=${id ? "updated" : "added"}`);
 }
 
@@ -148,5 +152,6 @@ export async function deleteProduct(id: string): Promise<ProductResult> {
 
   revalidatePath("/sell");
   revalidatePath(`/s/${store.slug}`);
+  revalidateTag("market", { expire: 0 }); // gone from lists at once
   redirect("/sell?saved=deleted");
 }

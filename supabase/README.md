@@ -7,14 +7,15 @@ the steps below once, on your laptop. It takes about 15 minutes.
 supabase/
 ├── README.md          ← this guide
 ├── all_in_one.sql     ← every migration joined into one file (for copy and paste)
-└── migrations/        ← the same SQL split into 7 ordered files
+└── migrations/        ← the same SQL split into 8 ordered files
     ├── 20261130000001_tables.sql
     ├── 20261130000002_functions_and_triggers.sql
     ├── 20261130000003_security_policies.sql
     ├── 20261130000004_storage_and_realtime.sql
     ├── 20261130000005_seed_categories.sql
     ├── 20261130000006_search_sorting.sql
-    └── 20261201000007_hardening_and_speed.sql
+    ├── 20261201000007_hardening_and_speed.sql
+    └── 20261201000008_smaller_photo_limit.sql
 ```
 
 ## Step 1: Create the Supabase project
@@ -217,10 +218,22 @@ pending ──seller──> confirmed ──seller──> out_for_delivery ─�
 | `product-images` | `<user id>/<file>` | everyone |
 | `chat-images` | `<conversation id>/<file>` | the two people in the chat |
 
-Images only (JPEG, PNG, WebP), up to 2 MB each (5 MB for store logos and
-banners). The app shrinks photos on the phone before uploading, and saves a
-small copy of each product photo (`...-s.jpg`) for lists so browsing uses
-little data.
+Images only (WebP, JPEG, PNG). The limit is 1 MB per file (2 MB for
+avatars, 5 MB for store logos and banners), but the app never comes close:
+
+- Before uploading, the seller's phone resizes every product photo,
+  converts it to **WebP** and squeezes it to **at most 250 KB**, starting
+  at high quality and only lowering it if the photo is still too big.
+- A second, small copy (at most 40 KB, named `...-s.webp`) is saved for
+  lists and cards, so browsing uses very little data. The large copy
+  (`...-l.webp`) is only loaded on the product page.
+- Chat photos are compressed the same way, to at most 200 KB.
+- Phones that cannot save WebP (some older iPhones) save JPEG at the same
+  sizes instead.
+
+So one product photo takes at most about 290 KB of storage in total, and
+1 GB of storage holds at least 3,500 product photos. Deleting a product or
+removing a photo deletes its files.
 
 ### How the store link gives the seller credit
 

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cache } from "react";
+import { cache, Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Banknote, ChevronRight, EyeOff, Flag, Pencil, ShieldCheck, Truck } from "lucide-react";
@@ -49,16 +49,6 @@ export default async function ProductPage({ params }: PageProps<"/p/[id]">) {
   if (!product) notFound();
 
   const { store } = product;
-  const supabase = await createClient();
-  const { data: more } = await supabase
-    .from("products")
-    .select("id, name, price, condition, stock, images")
-    .eq("store_id", store.id)
-    .eq("is_active", true)
-    .neq("id", product.id)
-    .order("created_at", { ascending: false })
-    .limit(5);
-
   const images = (product.images ?? []) as string[];
   const category = one(store.categories);
   const isOwner = user?.id === store.owner_id;
@@ -211,18 +201,10 @@ export default async function ProductPage({ params }: PageProps<"/p/[id]">) {
         </section>
       </div>
 
-      {more && more.length > 0 && (
-        <section>
-          <SectionHeader title={`More from ${store.name}`} href={`/s/${store.slug}`} linkLabel="Visit store" />
-          <ul className="rail lg:grid lg:grid-cols-5 lg:gap-4 lg:overflow-visible">
-            {(more as ProductSummary[]).map((item) => (
-              <li key={item.id} className="w-[44%] shrink-0 snap-start sm:w-[30%] lg:w-auto">
-                <ProductCard product={item} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {/* loads after the main content, so it never delays it */}
+      <Suspense>
+        <MoreFromStore storeId={store.id} storeName={store.name} storeSlug={store.slug} productId={product.id} />
+      </Suspense>
 
       {/* pinned buy bar on phones */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/80 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-bar backdrop-blur md:hidden">
@@ -231,5 +213,40 @@ export default async function ProductPage({ params }: PageProps<"/p/[id]">) {
         </div>
       </div>
     </div>
+  );
+}
+
+async function MoreFromStore({
+  storeId,
+  storeName,
+  storeSlug,
+  productId,
+}: {
+  storeId: string;
+  storeName: string;
+  storeSlug: string;
+  productId: string;
+}) {
+  const supabase = await createClient();
+  const { data: more } = await supabase
+    .from("products")
+    .select("id, name, price, condition, stock, images")
+    .eq("store_id", storeId)
+    .eq("is_active", true)
+    .neq("id", productId)
+    .order("created_at", { ascending: false })
+    .limit(5);
+  if (!more || more.length === 0) return null;
+  return (
+    <section>
+      <SectionHeader title={`More from ${storeName}`} href={`/s/${storeSlug}`} linkLabel="Visit store" />
+      <ul className="rail lg:grid lg:grid-cols-5 lg:gap-4 lg:overflow-visible">
+        {(more as ProductSummary[]).map((item) => (
+          <li key={item.id} className="w-[44%] shrink-0 snap-start sm:w-[30%] lg:w-auto">
+            <ProductCard product={item} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

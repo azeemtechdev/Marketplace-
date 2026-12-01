@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NIGERIAN_STATES, safeNext, SITE_URL } from "@/lib/config";
 import { createClient, getUser } from "@/lib/supabase/server";
 
@@ -126,6 +126,7 @@ export async function openStore(form: FormData) {
     back("We could not open your store. Please check the form and try again.");
   }
   revalidatePath("/", "layout");
+  revalidateTag("market", "max");
   redirect("/sell?opened=1");
 }
 

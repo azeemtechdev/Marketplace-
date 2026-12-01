@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { ImagePlus, Trash2, X } from "lucide-react";
-import { imageExtension, shrinkImage } from "@/lib/images";
+import { compressPhoto, imageExtension, PHOTO_LARGE, PHOTO_SMALL } from "@/lib/images";
 import { createClient } from "@/lib/supabase/client";
 import { deleteProduct, saveProduct } from "@/app/sell/products/actions";
 import { Notice } from "./Notice";
@@ -83,17 +83,26 @@ export function ProductForm({
           continue;
         }
         done += 1;
-        setStatus(`Uploading photo ${done} of ${pending}...`);
-        // A large copy for the product page and a small one for lists and
-        // cards, so browsing uses very little data.
-        const large = await shrinkImage(photo.file);
-        const small = await shrinkImage(photo.file, 480, 0.72);
-        const paired = large.type === "image/jpeg" && small.type === "image/jpeg" && small !== photo.file;
+        setStatus(`Preparing photo ${done} of ${pending}...`);
+        // Compress on this device before uploading: a large copy for the
+        // product page (at most 250 KB) and a small one for lists and cards.
+        const copies = await compressPhoto(photo.file, [PHOTO_LARGE, PHOTO_SMALL]);
+        if (!copies) {
+          if (uploaded.length > 0) {
+            await supabase.storage.from("product-images").remove(uploaded);
+          }
+          setStatus("");
+          setError(`We could not read "${photo.file.name}". Please try a different photo.`);
+          return;
+        }
+        const [large, small] = copies;
         const id = crypto.randomUUID();
-        const path = paired ? `${userId}/${id}-l.jpg` : `${userId}/${id}.${imageExtension(large)}`;
-        const files: [string, Blob][] = paired
-          ? [[path, large], [`${userId}/${id}-s.jpg`, small]]
-          : [[path, large]];
+        const extension = imageExtension(large);
+        const path = `${userId}/${id}-l.${extension}`;
+        const files: [string, Blob][] = [
+          [path, large],
+          [`${userId}/${id}-s.${extension}`, small],
+        ];
 
         let failed = false;
         for (const [filePath, blob] of files) {
@@ -112,7 +121,7 @@ export function ProductForm({
           }
           setStatus("");
           setError(
-            "A photo could not be uploaded. Use a JPG, PNG or WebP image under 2 MB and check your connection.",
+            "A photo could not be uploaded. Check your connection and try again.",
           );
           return;
         }
@@ -153,6 +162,7 @@ export function ProductForm({
         <p className="label">Photos</p>
         <p className="hint !mt-0.5">
           Up to {MAX_IMAGES}. Clear photos in good light sell faster. The first one is the cover.
+          Photos are made smaller automatically, so they upload quickly.
         </p>
         <ul className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-4">
           {photos.map((photo, index) => (
@@ -195,7 +205,7 @@ export function ProductForm({
                 <input
                   ref={fileInput}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/*"
                   multiple
                   className="sr-only"
                   onChange={(event) => addFiles(event.target.files)}

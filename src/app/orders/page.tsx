@@ -19,34 +19,24 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
   if (!auth.user) redirect("/login?next=/orders");
   const userId = auth.user.id;
 
-  const { data: store } = await supabase
-    .from("stores")
-    .select("id")
-    .eq("owner_id", userId)
-    .maybeSingle();
+  const ordersWhere = (column: "seller_id" | "buyer_id") =>
+    supabase
+      .from("orders")
+      .select(
+        "id, order_no, status, total, created_at, stores(name), buyer:profiles!orders_buyer_id_fkey(full_name), order_items(product_id, product_name, quantity, products(images))",
+      )
+      .eq(column, userId)
+      .order("created_at", { ascending: false })
+      .limit(100);
+
+  // Both questions are asked at the same time.
+  const [{ data: store }, first] = await Promise.all([
+    supabase.from("stores").select("id").eq("owner_id", userId).maybeSingle(),
+    ordersWhere(wantsSales ? "seller_id" : "buyer_id"),
+  ]);
   const sales = wantsSales && !!store;
-
-  const { data: orders, error } = await supabase
-    .from("orders")
-    .select(
-      "id, order_no, status, total, created_at, stores(name), buyer:profiles!orders_buyer_id_fkey(full_name), order_items(product_id, product_name, quantity)",
-    )
-    .eq(sales ? "seller_id" : "buyer_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(100);
-
-  // Photos for the first product of each order.
-  const productIds = [
-    ...new Set(
-      (orders ?? [])
-        .map((order) => order.order_items?.[0]?.product_id)
-        .filter((id): id is string => !!id),
-    ),
-  ];
-  const { data: photos } = productIds.length
-    ? await supabase.from("products").select("id, images").in("id", productIds)
-    : { data: [] };
-  const photoOf = new Map((photos ?? []).map((row) => [row.id, row.images?.[0] as string | undefined]));
+  // Asked for store orders without having a store: show purchases instead.
+  const { data: orders, error } = wantsSales && !store ? await ordersWhere("buyer_id") : first;
 
   const tab = (active: boolean) =>
     `flex-1 rounded-xl px-3 py-2.5 text-center text-sm font-bold transition ${
@@ -80,7 +70,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
         <ul className="space-y-3">
           {orders.map((order) => {
             const items = order.order_items ?? [];
-            const photo = photoOf.get(items[0]?.product_id ?? "");
+            const photo = one(items[0]?.products)?.images?.[0] as string | undefined;
             const summary = items
               .map((item) => `${item.quantity} × ${item.product_name}`)
               .join(", ");

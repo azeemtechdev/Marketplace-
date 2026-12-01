@@ -26,40 +26,44 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/mes
   if (!auth.user) redirect(`/login?next=/messages/${id}`);
   const userId = auth.user.id;
 
-  // Security rules only return the conversation to its two members.
-  const { data: conversation } = await supabase
-    .from("conversations")
-    .select(
-      "id, buyer_id, store_id, stores(name, slug, logo_url, is_verified), buyer:profiles!conversations_buyer_id_fkey(full_name, avatar_url)",
-    )
-    .eq("id", id)
-    .maybeSingle();
+  // Asked together. Security rules only return a conversation and its
+  // messages to its two members, so an outsider gets nothing from either.
+  const [{ data: conversation }, { data: latest }, { data: askedProduct }] = await Promise.all([
+    supabase
+      .from("conversations")
+      .select(
+        "id, buyer_id, store_id, stores(name, slug, logo_url, is_verified), buyer:profiles!conversations_buyer_id_fkey(full_name, avatar_url)",
+      )
+      .eq("id", id)
+      .maybeSingle(),
+    // each message comes with the product card it refers to, if any
+    supabase
+      .from("messages")
+      .select("id, sender_id, body, image_path, product_id, created_at, products(id, name, price, images, store_id)")
+      .eq("conversation_id", id)
+      .order("created_at", { ascending: false })
+      .limit(PAGE),
+    // the product the buyer just came from
+    askedProductId
+      ? supabase
+          .from("products")
+          .select("id, name, price, images, store_id")
+          .eq("id", askedProductId)
+          .maybeSingle()
+      : { data: null },
+  ]);
   if (!conversation) notFound();
 
-  const { data: latest } = await supabase
-    .from("messages")
-    .select("id, sender_id, body, image_path, product_id, created_at")
-    .eq("conversation_id", id)
-    .order("created_at", { ascending: false })
-    .limit(PAGE);
-  const messages = ((latest ?? []) as ChatMessage[]).reverse();
-
   const iAmBuyer = conversation.buyer_id === userId;
-  const productIds = [
-    ...new Set([
-      ...messages.map((message) => message.product_id).filter((value): value is string => !!value),
-      ...(iAmBuyer && askedProductId ? [askedProductId] : []),
-    ]),
-  ];
-  const { data: productRows } = productIds.length
-    ? await supabase
-        .from("products")
-        .select("id, name, price, images, store_id")
-        .in("id", productIds)
-    : { data: [] };
   const products: Record<string, ChatProduct> = {};
-  for (const row of productRows ?? []) {
-    if (row.store_id === conversation.store_id) products[row.id] = row;
+  const messages: ChatMessage[] = [];
+  for (const { products: card, ...message } of [...(latest ?? [])].reverse()) {
+    messages.push(message);
+    const product = one(card);
+    if (product && product.store_id === conversation.store_id) products[product.id] = product;
+  }
+  if (iAmBuyer && askedProduct && askedProduct.store_id === conversation.store_id) {
+    products[askedProduct.id] = askedProduct;
   }
 
   const store = one(conversation.stores);

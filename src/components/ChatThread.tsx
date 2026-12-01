@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ImagePlus, Send, ShieldCheck, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { formatNaira, thumbUrl } from "@/lib/config";
-import { imageExtension, shrinkImage } from "@/lib/images";
+import { compressPhoto, imageExtension, PHOTO_CHAT } from "@/lib/images";
 import { createClient } from "@/lib/supabase/client";
 
 export type ChatMessage = {
@@ -109,7 +109,7 @@ export function ChatThread({
       }
       if (paths.length > 0) {
         const { data } = await supabase.storage.from("chat-images").createSignedUrls(paths, 6 * 3600);
-        const found = (data ?? []).filter((item) => item.path && item.signedUrl);
+        const found = (Array.isArray(data) ? data : []).filter((item) => item.path && item.signedUrl);
         if (found.length) {
           setPhotoUrls((current) => ({
             ...current,
@@ -267,13 +267,19 @@ export function ChatThread({
     if (!file || sending) return;
     setSending(true);
     setError("");
-    const blob = await shrinkImage(file, 1280, 0.8);
+    const copies = await compressPhoto(file, [PHOTO_CHAT]);
+    if (!copies) {
+      setError("We could not read that photo. Please try a different one.");
+      setSending(false);
+      return;
+    }
+    const blob = copies[0];
     const path = `${conversationId}/${crypto.randomUUID()}.${imageExtension(blob)}`;
     const { error: uploadError } = await supabase.storage
       .from("chat-images")
       .upload(path, blob, { contentType: blob.type });
     if (uploadError) {
-      setError("Photo not sent. Use a JPG, PNG or WebP image under 5 MB.");
+      setError("Photo not sent. Check your connection and try again.");
     } else {
       const sent = await post({ image_path: path, body: text.trim().slice(0, 4000) });
       if (sent === true) {
@@ -454,7 +460,7 @@ export function ChatThread({
             <input
               ref={fileInput}
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/*"
               className="sr-only"
               disabled={sending}
               onChange={(event) => void sendPhoto(event.target.files?.[0])}
