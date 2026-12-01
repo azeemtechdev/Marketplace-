@@ -9,17 +9,119 @@ Built with Next.js and Supabase.
 
 ## Getting started on your laptop
 
-1. Install [Node.js](https://nodejs.org) (version 20 or newer).
-2. Set up the database: follow **[supabase/README.md](supabase/README.md)**
-   from Step 1 to Step 6.
-3. Run the app:
+About an hour the first time. Do the steps in order.
 
-   ```bash
-   npm install
-   npm run dev
-   ```
+| Step | What | Time |
+|---|---|---|
+| 1 | Install the tools | 10 min |
+| 2 | Get the code | 2 min |
+| 3 | Set up the database and connect the app ([supabase/README.md](supabase/README.md), Steps 1–6) | 20 min |
+| 4 | [Try it out](#try-it-out) with two accounts | 15 min |
+| 5 | [Put it online](#put-it-online-vercel) so you can use it on your phone | 15 min |
+| 6 | Email notifications ([supabase/README.md](supabase/README.md), Step 7) | when you have a domain |
 
-   Open <http://localhost:3000>.
+### 1. Install the tools
+
+- **Node.js**, the **LTS** version from <https://nodejs.org> (it must be 20.9
+  or newer). To check it worked, open a terminal (Terminal on a Mac,
+  PowerShell on Windows) and run `node -v`.
+- **Git**, from <https://git-scm.com>. If you prefer not to use the
+  terminal for this, [GitHub Desktop](https://desktop.github.com) works
+  too, or skip Git and download a ZIP in the next step.
+- A code editor is handy for opening files: [VS Code](https://code.visualstudio.com) is free.
+
+### 2. Get the code
+
+In a terminal:
+
+```bash
+git clone https://github.com/azeemtechdev/Marketplace-.git
+cd Marketplace-
+```
+
+Without Git: open <https://github.com/azeemtechdev/Marketplace->, click
+**Code → Download ZIP**, unzip it, and open a terminal in that folder.
+
+Every command below is run **inside this folder**.
+
+### 3. Set up the database and connect the app
+
+Follow **[supabase/README.md](supabase/README.md) from Step 1 to Step 6.**
+At the end of Step 5 the app is running on your laptop at
+<http://localhost:3000>; leave that terminal open while you use it, and
+press **Ctrl+C** in it to stop the app.
+
+### Try it out
+
+A store cannot buy from itself, so you need **two accounts**: a seller and
+a buyer. Use a normal browser window for one and a **private / incognito
+window** for the other, so both can be logged in at once.
+
+> While testing, switch **Confirm email** off (supabase/README.md, Step 4).
+> Otherwise the second account needs a confirmation email that Supabase's
+> built-in sender may not deliver.
+
+1. **Window 1 (you, the seller):** sign up, make yourself admin (Step 6),
+   tap **Sell**, open your store, then **Add product** with a photo.
+2. **Window 2 (the buyer):** sign up with a different email, find the
+   product from the home page or search, tap **Chat** and send a message,
+   then **Order now**.
+3. **Window 1:** the Chats and Orders badges light up. Reply in the chat,
+   then open **Orders → Store orders**, **Confirm order**, **Mark as sent
+   out**.
+4. **Window 2:** open the order, tap **I have received it**, and rate the
+   store.
+5. **Window 1:** open **Account → Admin** to see reports, stores, orders and
+   sections.
+
+If something does not behave like this, check the Troubleshooting table at
+the end of supabase/README.md, then tell me what you saw.
+
+### Put it online (Vercel)
+
+On your laptop the app only works on that laptop. To use it on your phone
+and share store links, put it online. [Vercel](https://vercel.com) is made
+by the people behind Next.js and its free plan is enough to start. (The
+screens may be labelled slightly differently from what is written here.)
+
+1. Sign up at vercel.com **with your GitHub account**.
+2. **Add New → Project**, and import the `Marketplace-` repository.
+3. Before you press **Deploy**, open **Environment Variables** and add every
+   line from your `.env.local` (name on the left, value on the right). Press
+   **Deploy** and wait a minute or two.
+4. Vercel gives you an address like `https://marketplace-abc.vercel.app`.
+   - In Vercel: **Settings → Environment Variables**, change
+     `NEXT_PUBLIC_SITE_URL` to that address, then **Deployments → ⋯ →
+     Redeploy**. (Settings that start with `NEXT_PUBLIC_` only take effect
+     after a redeploy.)
+   - In Supabase: **Authentication → URL Configuration**, set **Site URL**
+     to that address and add `https://marketplace-abc.vercel.app/**` to
+     **Redirect URLs**.
+   - If you set up emails (Step 7), update the `site_url` secret too.
+5. **Make it fast:** in Vercel, **Settings → Functions**, choose the region
+   closest to your Supabase region (for example London or Frankfurt).
+6. Open the address on your phone. On Android tap **Install** on the
+   Account page; on iPhone use Safari's **Share → Add to Home Screen**.
+
+From now on, every change pushed to GitHub is put online automatically.
+
+**Your own domain** (for example `yourmarket.ng`): buy it from any domain
+seller, add it in Vercel under **Settings → Domains** and follow the
+instructions there, then repeat step 4 with the new address.
+
+### Getting updates
+
+When new work is added to the repository:
+
+1. Get the new code: `git pull` in the project folder (or download the ZIP
+   again).
+2. Run `npm install` (new building blocks may have been added).
+3. **Database changes:** look in `supabase/migrations/`. Each file is
+   numbered. Paste every file **newer than the last one you ran**, one at a
+   time and in order, into the Supabase SQL Editor. Keep a note of the last
+   number you ran. Do **not** paste `all_in_one.sql` again.
+   *(Up to now the last file is `...0010_account_deletion.sql`.)*
+4. Restart the app (Ctrl+C, then `npm run dev`). Vercel updates itself.
 
 ## What works now
 
@@ -35,9 +137,10 @@ Built with Next.js and Supabase.
 - Chat between buyer and seller: live messages, photos, product cards,
   unread badges, and a Chats inbox for both sides
 - Orders: buyers order from a product page and pay the seller directly (on
-  delivery or by transfer); sellers confirm, send out and mark as delivered;
-  either side can cancel early and the stock goes back
-- Reviews: buyers rate the store after delivery; ratings show on the store page
+  delivery or by transfer); sellers confirm (which takes the item out of
+  stock), send out and mark as delivered; either side can cancel early
+- Reviews: buyers rate a store once, after a delivered order; ratings show
+  on the store page
 - Reports: buyers can report a store, a product or a chat message
 - Admin pages at `/admin`: overview counts, reports, verify or suspend
   stores, all orders, and market sections
@@ -139,3 +242,4 @@ The design is set up in one place so it is easy to rebrand:
 | `src/lib/config.ts` | App name, naira formatting, list of states |
 | `src/lib/supabase/` | Database connection helpers |
 | `.env.example` | Template for your `.env.local` settings |
+| `public/` | App icons and the offline page |

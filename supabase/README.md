@@ -1,7 +1,8 @@
 # Database setup (Supabase)
 
 Everything the marketplace needs in the database is in this folder. Follow
-the steps below once, on your laptop. It takes about 15 minutes.
+the steps below once, on your laptop. Steps 1 to 6 take about 20 minutes;
+Step 7 (emails) can wait until you have a domain.
 
 ```
 supabase/
@@ -49,8 +50,10 @@ again). If something goes wrong halfway, see "Starting over" at the bottom.
 
 ### Option B: Supabase CLI (better long term)
 
-This is the recommended way once you are comfortable, because future
-database changes will just be new files in `migrations/` and one command.
+For people comfortable with the terminal: future database changes become
+one command. **Pick one option and stick to it.** If you set up with
+Option A, keep adding new files through the SQL Editor; `db push` would
+otherwise try to run every file again and fail.
 
 ```bash
 # in the repo root, with Node.js installed
@@ -61,7 +64,9 @@ npx supabase db push
 
 `YOUR_PROJECT_REF` is the code in your dashboard URL:
 `https://supabase.com/dashboard/project/<this part>`. The `link` command
-asks for the database password from Step 1.
+asks for the database password from Step 1. If it complains that it cannot
+find `supabase/config.toml`, run `npx supabase init` first (answer "no" to
+its questions), then try again.
 
 ## Step 3: Check that it worked
 
@@ -94,9 +99,12 @@ Go to **Authentication** in the dashboard.
 
 Notes for later:
 
-- Supabase's built-in email sender is limited to a few emails per hour. Before
-  launch, connect your own email service under **Authentication → Emails →
-  SMTP Settings** (Resend, Brevo and similar have free tiers).
+- Supabase's built-in email sender is only meant for trying things out: it
+  sends a few emails an hour, and may only deliver to your own (Supabase
+  team) email address. That is why switching **Confirm email** off is the
+  easiest way to test with a second account. Before launch, connect your
+  own email service under **Authentication → Emails → SMTP Settings**
+  (Resend, Brevo and similar have free tiers).
 - Signing in with a phone number and SMS code needs a paid SMS provider. We
   are leaving that for a later version.
 
@@ -105,8 +113,17 @@ Notes for later:
 1. In the dashboard open **Project Settings → API Keys** (the project URL is
    under **Project Settings → Data API**, and the **Connect** button at the
    top of the dashboard shows both together).
-2. In the repo root, copy `.env.example` to a new file named `.env.local`.
-3. Fill it in:
+2. In the project folder, make a copy of `.env.example` named `.env.local`.
+   In the terminal:
+
+   ```bash
+   cp .env.example .env.local        # Mac or Linux
+   copy .env.example .env.local      # Windows
+   ```
+
+   Names that start with a dot are hidden in Finder and File Explorer;
+   open the file from your code editor instead.
+3. Open `.env.local` and fill in the first three values:
 
    ```
    NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
@@ -125,8 +142,12 @@ Notes for later:
    npm run dev
    ```
 
-   Open <http://localhost:3000>. The home page should list the market
-   sections from your database. If it does, the app is connected.
+   The first `npm install` takes a minute or two. When the terminal shows
+   `Ready`, open <http://localhost:3000>. The home page should list the
+   market sections from your database. If it does, the app is connected.
+
+   If you change `.env.local` later, stop the app (**Ctrl+C**) and run
+   `npm run dev` again; it only reads the file when it starts.
 
 **Keys:** the *anon* (also called *publishable*) key is safe to use in the
 app. The *service_role* (also called *secret*) key bypasses every security
@@ -144,8 +165,9 @@ commit it, never share it.
    where id = (select id from auth.users where email = 'you@example.com');
    ```
 
-3. Reload the app. An **Admin** link now appears at the bottom of every
-   page; it opens `/admin`.
+3. Reload the app and open **Account** (in the bottom bar on a phone, the
+   top bar on a computer). An **Admin** item now appears there. You can also
+   go straight to `/admin`.
 
 Admins can verify and suspend stores, manage market sections, handle
 reports, and see or cancel any order. To make someone else an admin, run
@@ -218,7 +240,7 @@ the Emails page shows if it fails.
 | `products` | A store's listings. Prices are in naira. |
 | `conversations`, `messages` | Buyer ↔ store chat. Only the two people in a chat can read it. |
 | `orders`, `order_items` | Orders and the products in them. |
-| `reviews` | One rating per delivered order; store rating updates automatically. |
+| `reviews` | One rating per buyer per store, after a delivered order; the store rating updates automatically. |
 | `reports` | Complaints about a store, product or chat message, for admin review. |
 | `notification_log` | Every email notification and whether it was sent. Admins only. |
 
@@ -280,7 +302,7 @@ pending ──seller──> confirmed ──seller──> out_for_delivery ─�
 | `chat-images` | `<conversation id>/<file>` | the two people in the chat |
 
 Images only (WebP, JPEG, PNG). The limit is 1 MB per file (2 MB for
-avatars, 5 MB for store logos and banners), but the app never comes close:
+avatars), but the app never comes close:
 
 - Before uploading, the seller's phone resizes every product photo,
   converts it to **WebP** and squeezes it to **at most 250 KB**, starting
@@ -288,7 +310,8 @@ avatars, 5 MB for store logos and banners), but the app never comes close:
 - A second, small copy (at most 40 KB, named `...-s.webp`) is saved for
   lists and cards, so browsing uses very little data. The large copy
   (`...-l.webp`) is only loaded on the product page.
-- Chat photos are compressed the same way, to at most 200 KB.
+- Chat photos are compressed the same way, to at most 200 KB, store logos
+  to 60 KB and banners to 180 KB.
 - Phones that cannot save WebP (some older iPhones) save JPEG at the same
   sizes instead.
 
@@ -366,9 +389,10 @@ were still waiting for a seller are cancelled.
 
 ## Changing the database later
 
-Never edit a migration file that has already been run. Add a new file in
-`migrations/` with a later timestamp in its name, then either run
-`npx supabase db push` or paste just that new file into the SQL Editor.
+Never edit a migration file that has already been run. Changes come as new,
+higher-numbered files in `migrations/`. Apply each new file once, in order:
+paste it into the SQL Editor (Option A), or run `npx supabase db push`
+(Option B). See "Getting updates" in the main [README](../README.md).
 
 ## Starting over
 
@@ -380,8 +404,15 @@ General → Delete project**), create a new one, and repeat from Step 1.
 
 | Problem | Fix |
 |---|---|
+| `node` or `npm`: "command not found" / "not recognized" | Node.js is not installed, or the terminal was open before you installed it. Install it, close the terminal, open a new one. |
 | `relation "..." already exists` | The migrations were already run. Nothing to do. |
-| Home page shows no sections | Check the two values in `.env.local`, then restart `npm run dev`. |
+| "Almost there: connect the database" on the home page | `.env.local` is missing or still has the example values. Fill it in, then restart `npm run dev`. |
+| Home page shows no sections | Check the two Supabase values in `.env.local`, then restart `npm run dev`. |
+| The terminal says it is using port 3001 instead of 3000 | Another program (often an earlier `npm run dev`) is using 3000. Close it and start again, otherwise email links point to the wrong address. |
+| A confirmation or password-reset link says it has expired | Open the link in the same browser you signed up or asked from. Links also work only once. |
+| Photos do not upload | Check **Storage** has the four buckets from Step 3. If they are missing, the migrations did not finish; see "Starting over". |
+| New chat messages take a few seconds to appear | The app checks every few seconds when the live connection is unavailable. If it never becomes instant, check that Realtime is enabled for the project in the Supabase dashboard. |
+| Opening `http://<laptop address>:3000` on your phone does not work properly | The development server only fully serves `localhost`. Use the online address from "Put it online" in the main README instead; installing the app also needs that `https://` address. |
 | Sign-up says "email rate limit exceeded" | You hit the built-in email limit. Wait an hour, or turn off **Confirm email** while testing, or set up SMTP. |
 | Confirmation link opens the wrong site | Fix **Site URL** and **Redirect URLs** in Step 4. |
 | `permission denied` or `row-level security` errors in the app | That user is not allowed to do that action; this is the security rules working. |
